@@ -1,0 +1,88 @@
+import { Feather } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { CalendarDay } from '../../components/CalendarDay';
+import { Card } from '../../components/Card';
+import { Header } from '../../components/Header';
+import { Screen } from '../../components/Screen';
+import { colors, radius, spacing, typography } from '../../constants/theme';
+import { useApp } from '../../store/AppContext';
+import { addDays, dateFromKey, dateLabel, dayDifference, formatDateInput } from '../../utils/dates';
+
+const weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+export default function CalendarScreen() {
+  const router = useRouter();
+  const { data } = useApp();
+  const today = new Date();
+  const todayKey = formatDateInput(today);
+  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  const [selected, setSelected] = useState(todayKey);
+  const profile = data.profile;
+  const cells = useMemo(() => {
+    const firstDay = new Date(month.getFullYear(), month.getMonth(), 1).getDay();
+    const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    return Array.from({ length: Math.ceil((firstDay + count) / 7) * 7 }, (_, index) => {
+      const day = index - firstDay + 1;
+      return day > 0 && day <= count ? day : null;
+    });
+  }, [month]);
+  const selectedDate = dateFromKey(selected);
+  const selectedLog = data.logs[selected];
+  const cycleDay = profile ? dayDifference(dateFromKey(profile.lastPeriodStart), selectedDate) + 1 : 0;
+  const estimate = profile ? addDays(dateFromKey(profile.lastPeriodStart), profile.cycleLength) : null;
+  const estimatedStart = estimate ? formatDateInput(estimate) : '';
+  const monthTitle = dateLabel(month, { month: 'long', year: 'numeric' });
+
+  const isPeriod = (key: string) => Boolean(data.logs[key]?.period) || data.periods.some((period) => key >= period.startDate && (!period.endDate || key <= period.endDate));
+  const isEstimate = (key: string) => profile !== null && key > todayKey && key >= estimatedStart && key < formatDateInput(addDays(estimate!, profile.periodLength));
+
+  return <Screen>
+    <Header title="Your calendar" subtitle="A view of your cycle" />
+    <Card>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} hitSlop={10} style={arrowStyle}><Feather name="chevron-left" size={20} color={colors.ink} /></Pressable>
+        <Text style={typography.heading}>{monthTitle}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} hitSlop={10} style={arrowStyle}><Feather name="chevron-right" size={20} color={colors.ink} /></Pressable>
+      </View>
+      <View style={{ flexDirection: 'row' }}>{weekdays.map((day, index) => <Text key={`${day}-${index}`} style={{ flex: 1, textAlign: 'center', ...typography.caption, marginBottom: spacing.xs }}>{day}</Text>)}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {cells.map((day, index) => {
+          if (!day) return <View key={`empty-${index}`} style={{ width: '14.285%', height: 44 }} />;
+          const date = new Date(month.getFullYear(), month.getMonth(), day);
+          const key = formatDateInput(date);
+          const future = key > todayKey;
+          return <View key={key} style={{ width: '14.285%', padding: 1 }}>
+            <CalendarDay day={day} selected={selected === key} today={key === todayKey} period={isPeriod(key)} predicted={isEstimate(key)} future={future} onPress={() => setSelected(key)} />
+          </View>;
+        })}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.lg, flexWrap: 'wrap', marginTop: spacing.md }}>
+        <Legend color={colors.rose} label="Period" />
+        <Legend color={colors.blush} label="Estimate" />
+        <Legend color={colors.plum} label="Selected" />
+      </View>
+    </Card>
+    <Card style={{ marginTop: spacing.md, padding: spacing.lg }}>
+      <Text style={{ ...typography.eyebrow, color: colors.plum }}>{selected === todayKey ? 'TODAY' : dateLabel(selectedDate, { weekday: 'long' }).toUpperCase()}</Text>
+      <Text style={{ ...typography.heading, marginTop: spacing.xs }}>{dateLabel(selectedDate, { month: 'long', day: 'numeric' })}</Text>
+      <Text style={{ ...typography.small, color: colors.muted, marginTop: spacing.xs }}>{selectedLog?.period ? `Period${selectedLog.flow ? ` · ${selectedLog.flow} flow` : ''}` : isPeriod(selected) ? 'Period day' : isEstimate(selected) ? 'Estimated period day' : profile && cycleDay > 0 ? `Cycle day ${cycleDay}` : 'No cycle details for this day'}</Text>
+      {selectedLog?.symptoms.length ? <Text style={{ ...typography.caption, marginTop: spacing.sm }}>Symptoms: {selectedLog.symptoms.join(', ')}</Text> : null}
+      <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/(tabs)/log', params: { date: selected } })} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md, minHeight: 44 }}>
+        <Feather name={selectedLog ? 'edit-2' : 'plus'} size={16} color={colors.plum} />
+        <Text style={{ ...typography.label, color: colors.plum }}>{selectedLog ? 'Edit this day’s log' : 'Log this day'}</Text>
+      </Pressable>
+    </Card>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md, paddingHorizontal: spacing.xs }}>
+      <Feather name="info" size={15} color={colors.muted} />
+      <Text style={{ ...typography.caption, flex: 1 }}>Future dates are simple estimates from your settings. Fertile-window insights are not available yet.</Text>
+    </View>
+  </Screen>;
+}
+
+function Legend({ color, label }: { color: string; label: string }) {
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 10, height: 10, borderRadius: radius.pill, backgroundColor: color }} /><Text style={typography.caption}>{label}</Text></View>;
+}
+
+const arrowStyle = { width: 38, height: 38, alignItems: 'center' as const, justifyContent: 'center' as const, borderRadius: 19, backgroundColor: colors.background };
