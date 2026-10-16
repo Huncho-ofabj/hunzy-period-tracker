@@ -1,7 +1,7 @@
-# Luma Cycle Tracker — Production Application Report
+# HUNZY Cycle Tracker — Production Application Report
 
 ## Overview
-**Luma** is a complete, production-quality mobile period and cycle tracking application built with Expo, React Native, TypeScript, and Expo Router. The app prioritizes privacy, clean design, and an intuitive experience for tracking menstrual cycles and daily wellness.
+**HUNZY** is a complete, production-quality mobile period and cycle tracking application built with Expo, React Native, TypeScript, and Expo Router. The app prioritizes privacy, clean design, and an intuitive experience for tracking menstrual cycles and daily wellness.
 
 **Original branding and design:** All icons, colors, copy, and visual patterns are original—no Flo assets were used.
 
@@ -11,7 +11,7 @@
 
 ### App Root Files
 - `period-tracker/package.json` — Expo app config with all dependencies
-- `period-tracker/app.json` — Expo configuration (name: "Luma", Expo Router routing)
+- `period-tracker/app.json` — Expo configuration (name: "HUNZY Cycle Tracker", Expo Router routing)
 - `period-tracker/tsconfig.json` — TypeScript strict mode configuration
 - `period-tracker/AGENTS.md` — Development guidance for Expo/React Native
 - `period-tracker/README.md` — Getting started guide
@@ -132,7 +132,7 @@
 ## Screens & Functionality
 
 ### 1. Onboarding (6 Steps)
-- **Step 0:** Welcome with sun icon, brand name "luma", value proposition
+- **Step 0:** Welcome with sun icon, HUNZY wordmark, value proposition
 - **Step 1:** "Get to know your patterns" — activity icon explanation
 - **Step 2:** "Your body, your data" — privacy lock icon explanation
 - **Step 3:** Cycle settings (21–45 days, 2–10 days)
@@ -204,9 +204,9 @@
 - **Privacy & Data Section:**
   - Shield icon + "Your data stays here" explanation
   - Reset Data button (red, destructive) → confirmation alert → clears app after confirmation
-- **About Luma Section:**
+- **About HUNZY Section:**
   - Heart icon + disclaimer (not medical device, not for contraception)
-  - Footer: "Luma · made for your own rhythm"
+  - Footer: "HUNZY · made for your own rhythm"
 
 ### Bottom Navigation
 - **5 Tabs with Icons:**
@@ -374,12 +374,26 @@ npm start    # Start Metro dev server
 
 ---
 
-## What's NOT Implemented (As Specified)
+## Phase 2 Cycle Intelligence
 
-❌ **Advanced cycle prediction** (Prompt 2 work)
-- Fertile window calculation not done
-- Only simple "cycle length" date arithmetic
-- LH surge detection not implemented
+- Period start history is validated and analyzed without changing saved dates.
+- The arithmetic mean and observed spread are shown; a median with MAD-based outlier filtering drives predictions.
+- Prediction confidence distinguishes insufficient, building, regular, and irregular history.
+- Ovulation/fertile-window estimates are shown only with regular history and use a configurable calendar methodology.
+- Irregular-cycle estimates are marked low-confidence and calendar fertile-window predictions are withheld.
+- Calendar estimates are approximate and cannot confirm ovulation, prevent pregnancy, or diagnose a condition.
+
+## Phase 3 Daily Tracking & Personal Patterns
+
+- Extended the existing single-record-per-date daily log with backward-compatible optional IDs, symptom details and 1–5 severity, mood, energy, sleep quality and sleep duration.
+- Added explicit symptom-tracking state so selected symptoms, an explicit symptom-free check-in and unrecorded symptoms are not conflated.
+- Added stable symptom/mood catalogues, input validation, past-date editing and confirmed deletion. Period history and the profile's latest period date are recalculated after period-log edits or deletions.
+- Kept records local in the existing `@luma/app-data/v1` AsyncStorage repository; no migration, extra store, permissions, remote calls or new dependencies were introduced.
+- Home shows a summary from the actual daily record. Insights supports 30-day, 90-day and all-history summaries, symptom frequency/severity and severity direction, mood distribution, energy and sleep averages, and recent check-in links for review/edit.
+- Cycle associations compare explicitly tracked period and non-period days only when there are at least three valid period starts and adequate observations in both groups. These are labeled as observations in the logs, not causes.
+- Added concise health-safety guidance for sudden/severe and persistent symptoms; no medical diagnosis is attempted.
+
+## Still Not Implemented
 
 ❌ **Notifications delivery** (Prompt 3 work)
 - Permission UI ready
@@ -389,14 +403,13 @@ npm start    # Start Metro dev server
 - SQLite WASM missing; native build only (not a requirement)
 
 ❌ **Advanced analytics**
-- Trends chart is placeholder
-- Symptom correlation analysis not done
+- No charting or statistical significance analysis; summaries are intentionally descriptive.
 
 ---
 
 ## Known Limitations
 
-1. **Timezone handling:** Uses local YYYY-MM-DD strings (not UTC). Suitable for single-device personal app.
+1. **Timezone handling:** Dates remain local YYYY-MM-DD strings; date-only cycle arithmetic is DST-safe.
 2. **No export/import:** Data stays local (privacy feature, not limitation).
 3. **No cloud sync:** Single-device only (as designed for privacy).
 4. **No medical claims:** UI clearly disclaims medical use.
@@ -405,7 +418,7 @@ npm start    # Start Metro dev server
 
 ## Summary
 
-**Luma** is a complete, production-ready period tracker with:
+**HUNZY** is a complete, production-ready period tracker with:
 - ✅ 6 fully functional screens (onboarding + 5 tabs)
 - ✅ 12 reusable, accessible components
 - ✅ Original premium design system
@@ -414,13 +427,8 @@ npm start    # Start Metro dev server
 - ✅ Full TypeScript strict mode
 - ✅ Proper form validation
 - ✅ Onboarding gate and persistence flow
-- ✅ Clean architecture ready for Prompt 2 (SQLite) and Prompt 3 (notifications)
-
-**Next Steps (Prompt 2):**
-- Implement SQLite backend
-- Add advanced cycle prediction
-- Calculate fertile windows
-- Migrate AsyncStorage data to SQLite
+- ✅ Cycle intelligence remains local and uses the existing AsyncStorage repository
+- ✅ Daily check-ins and date-range personal wellbeing summaries
 
 **Next Steps (Prompt 3):**
 - Schedule cycle reminders
@@ -445,8 +453,7 @@ npm start    # Start Metro dev server
 
 ---
 
-**App Name:** Luma  
+**App Name:** HUNZY  
 **Version:** 1.0.0  
 **Status:** Ready for testing on iOS/Android emulator or device  
-**Last Commit:** Initial Luma cycle tracker app
-
+**Last Commit:** Initial HUNZY cycle tracker app

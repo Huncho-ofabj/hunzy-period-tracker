@@ -1,16 +1,26 @@
 {
   "expo": {
-    "name": "Luma",
-    "slug": "luma-cycle",
+    "name": "HUNZY Cycle Tracker",
+    "slug": "hunzy-cycle",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "scheme": "luma",
+    "userInterfaceStyle": "automatic",
+    "scheme": "hunzy",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF",
+      "dark": {
+        "image": "./assets/splash-icon-dark.png",
+        "backgroundColor": "#171311"
+      }
+    },
     "plugins": [
       "expo-router",
       "expo-notifications",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-splash-screen"
     ],
     "experiments": {
       "typedRoutes": true
@@ -21,7 +31,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#F7F2EE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

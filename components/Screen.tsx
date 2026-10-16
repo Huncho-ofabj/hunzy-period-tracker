@@ -1,7 +1,8 @@
 import React from 'react';
 import { ScrollView, StyleProp, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, spacing } from '../constants/theme';
+import { spacing } from '../constants/theme';
+import { useTheme } from '../store/ThemeContext';
 
 interface Props extends React.PropsWithChildren {
   scroll?: boolean;
@@ -10,6 +11,7 @@ interface Props extends React.PropsWithChildren {
 }
 
 export function Screen({ children, scroll = true, style, contentContainerStyle }: Props) {
+  const { colors } = useTheme();
   return <SafeAreaView style={[{ flex: 1, backgroundColor: colors.background }, style]} edges={['top']}>
     {scroll
       ? <ScrollView contentContainerStyle={[{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl }, contentContainerStyle]} keyboardShouldPersistTaps="handled">{children}</ScrollView>

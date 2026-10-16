@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Alert, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -9,18 +9,30 @@ import { Header } from '../../components/Header';
 import { Screen } from '../../components/Screen';
 import { SectionHeader } from '../../components/SectionHeader';
 import { Toggle } from '../../components/Toggle';
-import { colors, radius, spacing, typography } from '../../constants/theme';
+import { radius, spacing } from '../../constants/theme';
 import { useApp } from '../../store/AppContext';
-import { AppSettings } from '../../types';
+import { AppSettings, Appearance } from '../../types';
+import { requestNotificationPermission } from '../../services/notifications';
+import { isValidReminderTime } from '../../services/notificationPlan';
+import { useTheme } from '../../store/ThemeContext';
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { data, updateSettings, updateCycleSettings, reset } = useApp();
+  const { data, reminderPermissionGranted, reminderSyncError, updateSettings, updateCycleSettings, reset } = useApp();
+  const { colors, typography } = useTheme();
   const [editing, setEditing] = useState(false);
   const [cycleLength, setCycleLength] = useState(String(data.profile?.cycleLength ?? 28));
   const [periodLength, setPeriodLength] = useState(String(data.profile?.periodLength ?? 5));
+  const [reminderTime, setReminderTime] = useState(data.settings.reminderTime ?? '09:00');
+  const [dailyReminderTime, setDailyReminderTime] = useState(data.settings.dailyReminderTime ?? '20:00');
   const [saving, setSaving] = useState(false);
   const settings = data.settings;
+  const inputStyle = { ...typography.body, minHeight: 52, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.elevated };
+
+  useEffect(() => {
+    setReminderTime(settings.reminderTime ?? '09:00');
+    setDailyReminderTime(settings.dailyReminderTime ?? '20:00');
+  }, [settings.reminderTime, settings.dailyReminderTime]);
 
   const setPreference = async (patch: Partial<AppSettings>) => {
     try {
@@ -28,6 +40,37 @@ export default function ProfileScreen() {
     } catch {
       Alert.alert('Could not update setting', 'Please try again.');
     }
+  };
+
+  const toggleReminder = async (kind: 'period' | 'daily', enabled: boolean) => {
+    try {
+      if (enabled && !await requestNotificationPermission()) {
+        Alert.alert(
+          'Notifications are off',
+          'HUNZY cannot schedule reminders without notification permission. You can enable notifications for HUNZY in your device settings, then try again.',
+        );
+        return;
+      }
+      const otherEnabled = kind === 'period'
+        ? settings.dailyWellbeingReminders === true
+        : settings.cycleReminders;
+      const field = kind === 'period' ? 'cycleReminders' : 'dailyWellbeingReminders';
+      await updateSettings({
+        [field]: enabled,
+        notifications: enabled || otherEnabled,
+      });
+    } catch (error) {
+      console.error('Unable to update reminder preference', error);
+      Alert.alert('Could not update reminder', 'Please try again.');
+    }
+  };
+
+  const saveReminderTime = async (field: 'reminderTime' | 'dailyReminderTime', value: string) => {
+    if (!isValidReminderTime(value)) {
+      Alert.alert('Check the time', 'Enter a time in 24-hour format, such as 09:30.');
+      return;
+    }
+    await setPreference({ [field]: value });
   };
 
   const saveCycle = async () => {
@@ -66,19 +109,87 @@ export default function ProfileScreen() {
 
     <SectionHeader title="Preferences" />
     <Card>
-      <Toggle title="Cycle reminders" description="Optional reminder preference · delivery coming soon" value={settings.notifications && settings.cycleReminders} onValueChange={(value) => void setPreference({ cycleReminders: value, notifications: value || settings.notifications })} />
+      <Toggle
+        title="Estimated period reminder"
+        description="A reminder before your next estimated period. Dates are not guarantees."
+        value={settings.notifications && settings.cycleReminders}
+        onValueChange={(value) => void toggleReminder('period', value)}
+      />
       <Divider />
-      <Toggle title="Notification preference" description="Choose whether you’d like future reminders" value={settings.notifications} onValueChange={(value) => void setPreference({ notifications: value, cycleReminders: value && settings.cycleReminders })} />
+      <View style={{ paddingVertical: spacing.md, gap: spacing.sm }}>
+        <Text style={typography.label}>Remind me</Text>
+        <TextInput
+          value={reminderTime}
+          onChangeText={setReminderTime}
+          onEndEditing={() => void saveReminderTime('reminderTime', reminderTime)}
+          keyboardType="numbers-and-punctuation"
+          accessibilityLabel="Period reminder time in 24-hour format"
+          placeholder="09:00"
+          style={inputStyle}
+        />
+        <Text style={typography.caption}>24-hour time · sent {settings.periodReminderLeadDays ?? 2} days before the estimate</Text>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Period reminder lead time" style={{ flexDirection: 'row', gap: spacing.xs }}>
+          {[1, 2, 3, 5].map((days) => {
+            const selected = (settings.periodReminderLeadDays ?? 2) === days;
+            return <Pressable
+              key={days}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected }}
+              accessibilityLabel={`${days} ${days === 1 ? 'day' : 'days'} before`}
+              onPress={() => void setPreference({ periodReminderLeadDays: days })}
+              style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: selected ? colors.plum : colors.background }}
+            >
+              <Text style={{ ...typography.small, color: selected ? colors.surface : colors.ink }}>{days}d</Text>
+            </Pressable>;
+          })}
+        </View>
+      </View>
+      <Divider />
+      <Toggle
+        title="Daily wellbeing check-in"
+        description="An optional nudge to record how you are feeling."
+        value={settings.notifications && settings.dailyWellbeingReminders === true}
+        onValueChange={(value) => void toggleReminder('daily', value)}
+      />
+      <TextInput
+        value={dailyReminderTime}
+        onChangeText={setDailyReminderTime}
+        onEndEditing={() => void saveReminderTime('dailyReminderTime', dailyReminderTime)}
+        keyboardType="numbers-and-punctuation"
+        accessibilityLabel="Daily check-in reminder time in 24-hour format"
+        placeholder="20:00"
+        style={[inputStyle, { marginBottom: spacing.md }]}
+      />
+      {reminderPermissionGranted === false && (settings.cycleReminders || settings.dailyWellbeingReminders) && (
+        <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.danger, paddingBottom: spacing.md }}>
+          {Platform.OS === 'web' ? 'Local reminders are available in the mobile app, not the web version.' : 'Notifications are not permitted. Enable them in your device settings to receive reminders.'}
+        </Text>
+      )}
+      {reminderSyncError && <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.danger, paddingBottom: spacing.md }}>{reminderSyncError}</Text>}
+      <Text style={{ ...typography.caption, paddingBottom: spacing.md }}>Delivery time can vary because of device power and notification settings. Calendar estimates are approximate and cannot confirm ovulation or prevent pregnancy.</Text>
     </Card>
 
     <SectionHeader title="Appearance" />
     <Card>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Feather name="sun" size={19} color={colors.plum} />
-        <View style={{ flex: 1 }}>
-          <Text style={typography.label}>Light · Calm contrast</Text>
-          <Text style={{ ...typography.caption, marginTop: 3 }}>A warm, easy-to-read look designed for everyday check-ins.</Text>
-        </View>
+      <Text style={{ ...typography.caption, marginBottom: spacing.sm }}>Choose how HUNZY looks on this device.</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Color theme" style={{ gap: spacing.xs }}>
+        {([
+          ['light', 'Light'],
+          ['dark', 'Dark'],
+          ['system', 'System Default'],
+        ] as const).map(([value, label]) => {
+          const selected = (settings.appearance ?? 'system') === value;
+          return <Pressable
+            key={value}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            onPress={() => void setPreference({ appearance: value })}
+            style={{ minHeight: 48, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: selected ? colors.plum : colors.line, backgroundColor: selected ? colors.plum : colors.elevated, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+          >
+            <Text style={{ ...typography.label, color: selected ? colors.surface : colors.ink }}>{label}</Text>
+            {selected && <Feather name="check" size={18} color={colors.surface} />}
+          </Pressable>;
+        })}
       </View>
     </Card>
 
@@ -93,12 +204,12 @@ export default function ProfileScreen() {
       </Pressable>
     </Card>
 
-    <SectionHeader title="About Luma" />
+    <SectionHeader title="About HUNZY" />
     <Card style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }}>
       <Feather name="heart" size={18} color={colors.rose} />
-      <Text style={{ ...typography.small, color: colors.muted, flex: 1 }}>Luma is a personal cycle journal, not a medical device. Its simple estimates are for reflection and should not be used as contraception or medical advice.</Text>
+      <Text style={{ ...typography.small, color: colors.muted, flex: 1 }}>HUNZY is a personal cycle journal, not a medical device. Its simple estimates are for reflection and should not be used as contraception or medical advice.</Text>
     </Card>
-    <View style={{ alignItems: 'center', paddingVertical: spacing.lg }}><Text style={{ ...typography.caption, color: colors.muted }}>Luma · made for your own rhythm</Text></View>
+    <View style={{ alignItems: 'center', paddingVertical: spacing.lg }}><Text style={{ ...typography.caption, color: colors.muted }}>HUNZY · made for your own rhythm</Text></View>
 
     <BottomSheet visible={editing} title="Cycle settings" onClose={() => setEditing(false)}>
       <Text style={{ ...typography.label, marginBottom: spacing.xs }}>Typical cycle length (21–45 days)</Text>
@@ -111,6 +222,7 @@ export default function ProfileScreen() {
 }
 
 function SettingsRow({ icon, title, detail }: { icon: keyof typeof Feather.glyphMap; title: string; detail: string }) {
+  const { colors, typography } = useTheme();
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs }}>
     <Feather name={icon} size={18} color={colors.plum} />
     <View style={{ flex: 1 }}><Text style={typography.label}>{title}</Text><Text style={typography.caption}>{detail}</Text></View>
@@ -118,7 +230,6 @@ function SettingsRow({ icon, title, detail }: { icon: keyof typeof Feather.glyph
 }
 
 function Divider() {
+  const { colors } = useTheme();
   return <View style={{ height: 1, backgroundColor: colors.line }} />;
 }
-
-const inputStyle = { ...typography.body, minHeight: 52, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.surface };

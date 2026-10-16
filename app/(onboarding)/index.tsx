@@ -5,8 +5,9 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, Tex
 import { Button } from '../../components/Button';
 import { ProgressIndicator } from '../../components/ProgressIndicator';
 import { Screen } from '../../components/Screen';
-import { colors, radius, spacing, typography } from '../../constants/theme';
+import { radius, spacing } from '../../constants/theme';
 import { useApp } from '../../store/AppContext';
+import { useTheme } from '../../store/ThemeContext';
 import { Goal } from '../../types';
 import { addDays, formatDateInput, parseDateInput } from '../../utils/dates';
 
@@ -15,6 +16,8 @@ const goals = ['Understand my cycle', 'Feel more prepared', 'Track my wellbeing'
 export default function OnboardingScreen() {
   const router = useRouter();
   const { saveOnboarding } = useApp();
+  const { colors, typography } = useTheme();
+  const fieldStyle = { ...typography.body, minHeight: 54, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: spacing.md, backgroundColor: colors.surface };
   const [step, setStep] = useState(0);
   const [cycleLength, setCycleLength] = useState('28');
   const [periodLength, setPeriodLength] = useState('5');
@@ -63,7 +66,11 @@ export default function OnboardingScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={{ ...typography.brand, color: colors.plum }}>luma</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+              <Feather name="refresh-cw" size={19} color={colors.plum} />
+              <Text style={typography.brand}>HUNZY</Text>
+              <Feather name="heart" size={13} color={colors.rose} />
+            </View>
             {step > 0 && step < 5 && <Pressable onPress={() => setStep(5)} hitSlop={12}><Text style={{ ...typography.small, color: colors.muted }}>Skip</Text></Pressable>}
           </View>
           <ProgressIndicator progress={progress} />
@@ -77,7 +84,7 @@ export default function OnboardingScreen() {
             <Text style={{ ...typography.display, textAlign: 'center', marginTop: spacing.md }}>Your cycle,{'\n'}your way.</Text>
             <Text style={{ ...typography.body, textAlign: 'center', color: colors.muted, marginTop: spacing.md }}>A thoughtful space to understand your cycle and notice how you feel.</Text>
           </View>}
-          {step === 1 && <WelcomeStep icon="activity" eyebrow="MADE FOR YOUR RHYTHM" title="Get to know your patterns" description="Luma brings your cycle dates, daily notes and wellbeing into one calm, private place." />}
+          {step === 1 && <WelcomeStep icon="activity" eyebrow="MADE FOR YOUR RHYTHM" title="Get to know your patterns" description="HUNZY brings your cycle dates, daily notes and wellbeing into one calm, private place." />}
           {step === 2 && <WelcomeStep icon="lock" eyebrow="PRIVATE BY DESIGN" title="Your body. Your data." description="Your entries stay on this device. No account is needed, and you can clear your data whenever you choose." />}
           {step === 3 && <View style={{ flex: 1, justifyContent: 'center' }}>
             <Text style={{ ...typography.eyebrow, color: colors.plum }}>LET'S GET THE BASICS</Text>
@@ -103,7 +110,7 @@ export default function OnboardingScreen() {
           </View>}
         </ScrollView>
         <View style={{ paddingHorizontal: spacing.xl, paddingVertical: spacing.lg, gap: spacing.sm }}>
-          {step === 4 && <Text style={{ ...typography.caption, color: colors.muted, textAlign: 'center' }}>Cycle timing varies. Luma offers simple estimates, not medical advice.</Text>}
+          {step === 4 && <Text style={{ ...typography.caption, color: colors.muted, textAlign: 'center' }}>Cycle timing varies. HUNZY offers simple estimates, not medical advice.</Text>}
           <Button title={step === 5 ? 'Finish setup' : 'Continue'} onPress={next} loading={saving} />
           {step > 0 && <Button title="Back" variant="ghost" onPress={() => setStep(step - 1)} />}
         </View>
@@ -113,6 +120,7 @@ export default function OnboardingScreen() {
 }
 
 function WelcomeStep({ icon, eyebrow, title, description }: { icon: keyof typeof Feather.glyphMap; eyebrow: string; title: string; description: string }) {
+  const { colors, typography } = useTheme();
   return <View style={{ flex: 1, justifyContent: 'center' }}>
     <View style={{ width: 104, height: 104, borderRadius: 52, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blush, marginBottom: spacing.xl }}>
       <Feather name={icon} size={42} color={colors.plum} />
@@ -124,6 +132,7 @@ function WelcomeStep({ icon, eyebrow, title, description }: { icon: keyof typeof
 }
 
 function NumberField({ label, value, onChangeText, suffix }: { label: string; value: string; onChangeText: (value: string) => void; suffix: string }) {
+  const { colors, typography } = useTheme();
   return <View style={{ marginBottom: spacing.lg }}>
     <Text style={{ ...typography.label, marginBottom: spacing.xs }}>{label}</Text>
     <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: spacing.md, backgroundColor: colors.surface }}>
@@ -132,13 +141,3 @@ function NumberField({ label, value, onChangeText, suffix }: { label: string; va
     </View>
   </View>;
 }
-
-const fieldStyle = {
-  ...typography.body,
-  padding: spacing.md,
-  minHeight: 54,
-  borderWidth: 1,
-  borderColor: colors.line,
-  borderRadius: radius.md,
-  backgroundColor: colors.surface,
-};

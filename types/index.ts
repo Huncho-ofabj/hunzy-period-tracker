@@ -1,8 +1,24 @@
 export type FlowLevel = 'spotting' | 'light' | 'medium' | 'heavy';
-export type Mood = 'calm' | 'happy' | 'low' | 'anxious' | 'irritable' | 'energized';
-export type Symptom = 'cramps' | 'headache' | 'bloating' | 'fatigue' | 'tenderness' | 'acne' | 'backache';
+export type Mood = 'happy' | 'calm' | 'neutral' | 'sad' | 'anxious' | 'irritable' | 'low' | 'energized';
+export type Symptom =
+  | 'cramps'
+  | 'headache'
+  | 'bloating'
+  | 'fatigue'
+  | 'acne'
+  | 'tenderness'
+  | 'nausea'
+  | 'backache'
+  | 'appetite'
+  | 'discharge'
+  | 'other';
 export type Goal = 'Understand my cycle' | 'Feel more prepared' | 'Track my wellbeing' | 'Trying to conceive';
 export type Appearance = 'light' | 'dark' | 'system';
+export interface SymptomEntry {
+  symptomId: Symptom;
+  severity?: number;
+  otherDescription?: string;
+}
 
 export interface CycleSettings {
   cycleLength: number;
@@ -13,25 +29,64 @@ export interface CycleSettings {
 export interface UserProfile extends CycleSettings { id: string; createdAt: string; }
 export interface Period { id: string; startDate: string; endDate?: string; flowByDate?: Record<string, FlowLevel>; isComplete?: boolean; }
 export interface DailyLog {
+  id?: string;
   date: string;
   period: boolean;
   flow?: FlowLevel;
   cramps: number;
   mood?: Mood;
   symptoms: Symptom[];
+  symptomsRecorded?: boolean;
+  symptomEntries?: SymptomEntry[];
+  energy?: number;
+  sleepQuality?: number;
   sleepHours?: number;
   exercise: boolean;
   sex: boolean;
   notes: string;
+  createdAt?: string;
   updatedAt: string;
 }
 export interface Cycle { id: string; startDate: string; endDate?: string; period: Period; }
-export interface Prediction { nextPeriodStart: string; fertileWindowStart?: string; fertileWindowEnd?: string; isEstimate: true; }
+export type PredictionConfidence = 'insufficient' | 'low' | 'moderate' | 'high';
+export type CycleHistoryStatus = 'insufficient' | 'building' | 'regular' | 'irregular';
+export interface CycleHistoryAnalysis {
+  validPeriodStarts: string[];
+  validPeriodLengths: number[];
+  cycleLengths: number[];
+  meanCycleLength: number | null;
+  robustCycleLength: number | null;
+  variabilityDays: number | null;
+  historyStatus: CycleHistoryStatus;
+  confidence: PredictionConfidence;
+  excludedPeriodCount: number;
+}
+export interface Prediction {
+  nextPeriodStart: string | null;
+  estimatedPeriodEnd: string | null;
+  ovulationDate?: string;
+  fertileWindowStart?: string;
+  fertileWindowEnd?: string;
+  cycleLength: number | null;
+  source: 'history' | 'settings' | 'unavailable';
+  confidence: PredictionConfidence;
+  historyStatus: CycleHistoryStatus;
+  isOverdue: boolean;
+  isEstimate: true;
+}
+export interface CycleIntelligence {
+  history: CycleHistoryAnalysis;
+  prediction: Prediction;
+}
 export interface AppSettings {
   notifications: boolean;
-  appearance: Appearance;
+  appearance?: Appearance;
   privacyLock: boolean;
   cycleReminders: boolean;
+  dailyWellbeingReminders?: boolean;
+  periodReminderLeadDays?: number;
+  reminderTime?: string;
+  dailyReminderTime?: string;
 }
 export interface AppData {
   onboarded: boolean;

@@ -1,11 +1,13 @@
 import React from 'react';
 import { Pressable, Text, View, ViewStyle } from 'react-native';
-import { colors, radius, typography } from '../constants/theme';
+import { radius } from '../constants/theme';
+import { useTheme } from '../store/ThemeContext';
 
-export function CalendarDay({ day, selected, today, period, predicted, future, onPress, style }: { day: number; selected: boolean; today: boolean; period: boolean; predicted: boolean; future: boolean; onPress: () => void; style?: ViewStyle }) {
-  const backgroundColor = selected ? colors.plum : period ? colors.rose : predicted ? colors.blush : 'transparent';
+export function CalendarDay({ day, selected, today, period, predicted, fertile, future, onPress, style }: { day: number; selected: boolean; today: boolean; period: boolean; predicted: boolean; fertile?: boolean; future: boolean; onPress: () => void; style?: ViewStyle }) {
+  const { colors, typography } = useTheme();
+  const backgroundColor = selected ? colors.plum : period ? colors.rose : predicted ? colors.blush : fertile ? colors.sage : 'transparent';
   const foreground = selected || period ? colors.surface : colors.ink;
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${day}${today ? ', today' : ''}${period ? ', period day' : ''}${predicted ? ', estimated period' : ''}`} accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [{
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${day}${today ? ', today' : ''}${period ? ', period day' : ''}${predicted ? ', estimated period' : ''}${fertile ? ', approximate fertile window' : ''}`} accessibilityState={{ selected }} onPress={onPress} style={({ pressed }) => [{
     height: 44, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor,
     borderWidth: today && !selected && !period ? 1 : 0, borderColor: colors.plum, opacity: pressed ? 0.75 : 1,
   }, style]}>

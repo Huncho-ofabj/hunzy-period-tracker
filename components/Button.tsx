@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { ActivityIndicator, Pressable, Text, ViewStyle } from 'react-native';
-import { colors, radius, spacing, typography } from '../constants/theme';
+import { radius, spacing } from '../constants/theme';
+import { useTheme } from '../store/ThemeContext';
 
 interface Props {
   title: string;
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function Button({ title, onPress, variant = 'primary', disabled, loading, icon, style }: Props) {
+  const { colors, typography } = useTheme();
   const backgroundColor = variant === 'primary' ? colors.plum : variant === 'danger' ? colors.danger : variant === 'secondary' ? colors.blush : 'transparent';
   const textColor = variant === 'primary' || variant === 'danger' ? colors.surface : colors.plumDark;
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled: disabled || loading }} disabled={disabled || loading} onPress={onPress} style={({ pressed }) => [{

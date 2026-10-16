@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { colors, typography } from '../../constants/theme';
+import { useTheme } from '../../store/ThemeContext';
 
 const tabIcons = {
   index: 'home',
@@ -11,6 +11,7 @@ const tabIcons = {
 } as const;
 
 export default function TabsLayout() {
+  const { colors, typography } = useTheme();
   return <Tabs screenOptions={({ route }) => ({
     headerShown: false,
     tabBarActiveTintColor: colors.plum,
