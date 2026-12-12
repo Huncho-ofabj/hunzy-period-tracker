@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { BunnyMascot } from '../../components/BunnyMascot';
 import { Card } from '../../components/Card';
+import { DailyCalendarToggle } from '../../components/DailyCalendarToggle';
 import { Glass } from '../../components/Glass';
 import { Screen } from '../../components/Screen';
 import { radius, spacing } from '../../constants/theme';
@@ -106,21 +107,22 @@ export default function HomeScreen() {
 
   return <Screen>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md }}>
-      <View style={{ flex: 1 }}>
-        <Text style={{ ...typography.brand, fontSize: 25, lineHeight: 30 }}>HUNZY</Text>
-        <Text style={{ ...typography.caption, color: colors.muted }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={1} style={{ ...typography.brand, fontSize: 20, lineHeight: 24 }}>HUNZY</Text>
+        <Text numberOfLines={1} style={{ ...typography.caption, color: colors.muted }}>
           {nickname ? `Good to see you, ${nickname}` : 'Your day, your rhythm'}
         </Text>
       </View>
-      <View style={{ flexDirection: 'row', gap: spacing.xs }}>
-        <HomeIconButton
-          icon="bell"
-          label="Notification settings"
-          onPress={() => router.push('/(tabs)/profile')}
-        />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
         <HomeIconButton
           icon="settings"
           label="Open profile and settings"
+          onPress={() => router.push('/(tabs)/profile')}
+        />
+        <DailyCalendarToggle onCalendarPress={() => router.push('/(tabs)/calendar')} />
+        <HomeIconButton
+          icon="bell"
+          label="Notification settings"
           onPress={() => router.push('/(tabs)/profile')}
         />
       </View>
@@ -291,9 +293,9 @@ function HomeIconButton({
     onPress={onPress}
     hitSlop={8}
     style={({ pressed }) => ({
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: 38,
+      height: 38,
+      borderRadius: 19,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: pressed ? colors.blush : colors.elevated,
