@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Appearance, useColorScheme } from 'react-native';
+import { Appearance, Platform, useColorScheme } from 'react-native';
 import type { AppData, AppSettings, CycleIntelligence, DailyLog, Goal, UserProfile } from '../types';
 import { cycleRepository } from '../services/repository';
 import { rebuildPeriodsFromLogs, removeDailyLog, validateDailyLog, type DailyLogInput } from '../services/dailyLogs';
@@ -52,6 +52,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   }, [data.settings.appearance, systemColorScheme]);
 
   useEffect(() => {
+    if (Platform.OS === 'web') return;
     Appearance.setColorScheme(data.settings.appearance === 'light' || data.settings.appearance === 'dark'
       ? data.settings.appearance
       : 'unspecified');
