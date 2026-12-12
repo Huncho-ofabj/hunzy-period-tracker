@@ -40,6 +40,8 @@ export default function LogScreen() {
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const today = formatDateInput(new Date());
+  const isFutureDate = date > today;
 
   useEffect(() => {
     setDate(params.date ?? formatDateInput(new Date()));
@@ -167,7 +169,7 @@ export default function LogScreen() {
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Previous day" onPress={() => setDate(formatDateInput(addDays(selectedDate, -1)))} hitSlop={10}><Feather name="chevron-left" size={22} color={colors.plum} /></Pressable>
       <Text style={typography.heading}>{dateLabel(selectedDate, { weekday: 'long', month: 'long', day: 'numeric' })}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Next day" onPress={() => setDate(formatDateInput(addDays(selectedDate, 1)))} hitSlop={10}><Feather name="chevron-right" size={22} color={colors.plum} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Next day" accessibilityState={{ disabled: date >= today }} disabled={date >= today} onPress={() => setDate(formatDateInput(addDays(selectedDate, 1)))} hitSlop={10}><Feather name="chevron-right" size={22} color={date >= today ? colors.line : colors.plum} /></Pressable>
     </View>
 
     <Card>
@@ -242,7 +244,8 @@ export default function LogScreen() {
 
     <SectionHeader title="Notes" detail="Only for you" />
     <TextInput value={notes} onChangeText={(value) => { setNotes(value); setSaved(false); }} maxLength={2000} multiline placeholder="Anything else you’d like to remember?" placeholderTextColor={colors.muted} accessibilityLabel="Personal notes" style={[fieldStyle, { minHeight: 110, textAlignVertical: 'top' }]} />
-    <Button title={saving ? 'Saving…' : 'Save check-in'} onPress={() => void save()} loading={saving} icon={saved ? 'check' : 'save'} />
+    {isFutureDate && <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.danger, textAlign: 'center' }}>Future dates cannot be logged.</Text>}
+    <Button title={saving ? 'Saving…' : 'Save check-in'} onPress={() => void save()} loading={saving} disabled={isFutureDate} icon={saved ? 'check' : 'save'} />
     {saved && <Text accessibilityRole="alert" style={{ ...typography.small, color: colors.sageDark, textAlign: 'center', marginTop: spacing.sm }}>Your check-in is saved on this device.</Text>}
     {data.logs[date] && <Button title="Delete this day’s check-in" variant="ghost" icon="trash-2" onPress={deleteSavedLog} style={{ marginTop: spacing.sm }} />}
   </Screen>;

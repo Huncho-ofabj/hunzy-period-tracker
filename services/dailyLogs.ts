@@ -33,12 +33,26 @@ const isRating = (value: unknown): value is number =>
 
 export type DailyLogInput = Omit<DailyLog, 'id' | 'createdAt' | 'updatedAt'>;
 
+export function normalizeDailyLogs(logs: Record<string, DailyLog>): Record<string, DailyLog> {
+  return Object.fromEntries(Object.entries(logs).map(([date, log]) => {
+    const symptoms = Array.isArray(log.symptoms) ? log.symptoms : [];
+    return [date, {
+      ...log,
+      symptoms,
+      symptomsRecorded: typeof log.symptomsRecorded === 'boolean'
+        ? log.symptomsRecorded
+        : symptoms.length > 0,
+    }];
+  }));
+}
+
 export function validateDailyLog(
   input: DailyLogInput,
   existing?: DailyLog,
   now: Date = new Date(),
 ): DailyLog {
   if (!parseDateInput(input.date)) throw new RangeError('Check-in date must be a valid YYYY-MM-DD date.');
+  if (input.date > formatDateInput(now)) throw new RangeError('Check-in date cannot be in the future.');
   if (typeof input.period !== 'boolean') throw new TypeError('Period status must be selected.');
   if (!Number.isInteger(input.cramps) || input.cramps < 0 || input.cramps > 3) {
     throw new RangeError('Cramps rating must be between 0 and 3.');

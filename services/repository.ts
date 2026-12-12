@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppData } from '../types';
+import { normalizeDailyLogs } from './dailyLogs';
 
 const STORAGE_KEY = '@luma/app-data/v1';
 
@@ -14,7 +15,8 @@ export class AsyncStorageCycleRepository implements CycleRepository {
     const serialized = await AsyncStorage.getItem(STORAGE_KEY);
     if (serialized === null) return null;
     try {
-      return JSON.parse(serialized) as AppData;
+      const saved = JSON.parse(serialized) as AppData;
+      return { ...saved, logs: normalizeDailyLogs(saved.logs ?? {}) };
     } catch (error) {
       throw new Error('Saved cycle data could not be read.', { cause: error });
     }

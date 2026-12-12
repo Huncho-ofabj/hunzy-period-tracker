@@ -1,4 +1,3 @@
-import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
@@ -11,15 +10,6 @@ import { initializeCycleSchema } from '../database/schema';
 
 SplashScreen.preventAutoHideAsync().catch((error: unknown) => {
   console.error('Unable to keep the native splash screen visible while loading preferences', error);
-});
-
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
 });
 
 export default function RootLayout() {

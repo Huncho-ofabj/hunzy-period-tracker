@@ -103,7 +103,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     };
     const period = { id: `period-${lastPeriodStart}`, startDate: lastPeriodStart, endDate: lastPeriodStart };
     const firstLog: DailyLog = {
-      date: lastPeriodStart, period: true, flow: 'medium', cramps: 0, symptoms: [], exercise: false, sex: false, notes: '', updatedAt: new Date().toISOString(),
+      date: lastPeriodStart, period: true, flow: 'medium', cramps: 0, symptoms: [], symptomsRecorded: false, exercise: false, sex: false, notes: '', updatedAt: new Date().toISOString(),
     };
     await persist({ ...emptyData, onboarded: true, profile, periods: [period], logs: { [lastPeriodStart]: firstLog }, settings: data.settings });
   }, [data.settings, persist]);

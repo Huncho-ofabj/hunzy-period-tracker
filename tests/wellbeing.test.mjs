@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   rebuildPeriodsFromLogs,
+  normalizeDailyLogs,
   removeDailyLog,
   validateDailyLog,
 } from '../services/dailyLogs.ts';
@@ -146,6 +147,56 @@ test('continues to analyze legacy daily records without newly optional fields', 
   assert.equal(legacy.notes, 'Legacy note');
   assert.equal('energy' in legacy, false);
   assert.equal('symptomEntries' in legacy, false);
+});
+
+test('normalizes legacy saved logs without discarding existing details', () => {
+  const normalized = normalizeDailyLogs({
+    '2025-01-01': {
+      date: '2025-01-01',
+      period: false,
+      cramps: 1,
+      mood: 'happy',
+      symptoms: ['headache'],
+      exercise: false,
+      sex: false,
+      notes: 'Keep this note',
+      updatedAt: '2025-01-01T12:00:00.000Z',
+    },
+    '2025-01-02': {
+      date: '2025-01-02',
+      period: false,
+      cramps: 0,
+      exercise: false,
+      sex: false,
+      notes: '',
+      updatedAt: '2025-01-02T12:00:00.000Z',
+    },
+  });
+
+  assert.deepEqual(normalized['2025-01-01'].symptoms, ['headache']);
+  assert.equal(normalized['2025-01-01'].symptomsRecorded, true);
+  assert.equal(normalized['2025-01-01'].notes, 'Keep this note');
+  assert.deepEqual(normalized['2025-01-02'].symptoms, []);
+  assert.equal(normalized['2025-01-02'].symptomsRecorded, false);
+});
+
+test('rejects future check-in dates while allowing today', () => {
+  const now = asOfDate('2025-03-01');
+  const input = {
+    date: '2025-03-01',
+    period: false,
+    cramps: 0,
+    symptoms: [],
+    exercise: false,
+    sex: false,
+    notes: '',
+  };
+
+  assert.equal(validateDailyLog(input, undefined, now).date, '2025-03-01');
+  assert.throws(
+    () => validateDailyLog({ ...input, date: '2025-03-02' }, undefined, now),
+    /cannot be in the future/i,
+  );
 });
 
 test('preserves and rebuilds period history when a single-day log is deleted', () => {
