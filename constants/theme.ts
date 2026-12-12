@@ -57,6 +57,8 @@ export const darkColors: ThemeColors = {
 
 export const spacing = { xs: 6, sm: 10, md: 16, lg: 22, xl: 28, xxl: 40 } as const;
 export const radius = { sm: 12, md: 18, lg: 26, pill: 999 } as const;
+export const wideLayoutBreakpoint = 600;
+export const appContentMaxWidth = 480;
 
 export function createTypography(colors: ThemeColors) {
   return {
