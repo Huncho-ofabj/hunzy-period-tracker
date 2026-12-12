@@ -11,7 +11,7 @@ import { SectionHeader } from '../../components/SectionHeader';
 import { Toggle } from '../../components/Toggle';
 import { radius, spacing } from '../../constants/theme';
 import { useApp } from '../../store/AppContext';
-import { AppSettings, Appearance } from '../../types';
+import { AppSettings } from '../../types';
 import { requestNotificationPermission } from '../../services/notifications';
 import { isValidReminderTime } from '../../services/notificationPlan';
 import { useTheme } from '../../store/ThemeContext';
@@ -25,6 +25,8 @@ export default function ProfileScreen() {
   const [periodLength, setPeriodLength] = useState(String(data.profile?.periodLength ?? 5));
   const [reminderTime, setReminderTime] = useState(data.settings.reminderTime ?? '09:00');
   const [dailyReminderTime, setDailyReminderTime] = useState(data.settings.dailyReminderTime ?? '20:00');
+  const [nickname, setNickname] = useState(data.settings.nickname ?? '');
+  const [loveNotesText, setLoveNotesText] = useState((data.settings.loveNotes ?? []).join('\n'));
   const [saving, setSaving] = useState(false);
   const settings = data.settings;
   const inputStyle = { ...typography.body, minHeight: 52, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.elevated };
@@ -32,7 +34,9 @@ export default function ProfileScreen() {
   useEffect(() => {
     setReminderTime(settings.reminderTime ?? '09:00');
     setDailyReminderTime(settings.dailyReminderTime ?? '20:00');
-  }, [settings.reminderTime, settings.dailyReminderTime]);
+    setNickname(settings.nickname ?? '');
+    setLoveNotesText((settings.loveNotes ?? []).join('\n'));
+  }, [settings.reminderTime, settings.dailyReminderTime, settings.nickname, settings.loveNotes]);
 
   const setPreference = async (patch: Partial<AppSettings>) => {
     try {
@@ -167,6 +171,38 @@ export default function ProfileScreen() {
       )}
       {reminderSyncError && <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.danger, paddingBottom: spacing.md }}>{reminderSyncError}</Text>}
       <Text style={{ ...typography.caption, paddingBottom: spacing.md }}>Delivery time can vary because of device power and notification settings. Calendar estimates are approximate and cannot confirm ovulation or prevent pregnancy.</Text>
+    </Card>
+
+    <SectionHeader title="Your nickname" />
+    <Card>
+      <Text style={{ ...typography.caption, marginBottom: spacing.sm }}>Choose the name HUNZY uses for you.</Text>
+      <TextInput
+        value={nickname}
+        onChangeText={setNickname}
+        maxLength={30}
+        placeholder="Nickname"
+        placeholderTextColor={colors.muted}
+        accessibilityLabel="Nickname"
+        style={[inputStyle, { marginBottom: spacing.md }]}
+      />
+      <Text style={{ ...typography.label, marginBottom: spacing.xs }}>Love notes</Text>
+      <TextInput
+        value={loveNotesText}
+        onChangeText={setLoveNotesText}
+        multiline
+        maxLength={1000}
+        placeholder="Add one note per line"
+        placeholderTextColor={colors.muted}
+        accessibilityLabel="Editable love notes"
+        style={[inputStyle, { minHeight: 96, textAlignVertical: 'top', marginBottom: spacing.md }]}
+      />
+      <Button
+        title="Save personal touches"
+        onPress={() => void setPreference({
+          nickname: nickname.trim(),
+          loveNotes: loveNotesText.split('\n').map((note) => note.trim()).filter(Boolean),
+        })}
+      />
     </Card>
 
     <SectionHeader title="Appearance" />

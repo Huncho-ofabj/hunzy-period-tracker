@@ -13,6 +13,8 @@ import { useTheme } from '../../store/ThemeContext';
 import { dateFromKey, dateLabel, dayDifference, formatDateInput, parseDateInput } from '../../utils/dates';
 import { SYMPTOM_CATALOGUE } from '../../services/dailyLogs';
 import { analyzeWellbeing, dailyWellbeingInsight } from '../../utils/wellbeingAnalysis';
+import { BunnyMascot } from '../../components/BunnyMascot';
+import { Glass } from '../../components/Glass';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -39,9 +41,21 @@ export default function HomeScreen() {
   const recentSymptoms = latestLog?.symptoms ?? [];
   const dailyInsight = dailyWellbeingInsight(latestLog, wellbeingAnalysis);
   const logToday = () => router.push({ pathname: '/(tabs)/log', params: { date: todayKey } });
+  const nickname = data.settings.nickname?.trim();
+  const loveNotes = data.settings.loveNotes ?? [];
 
   return <Screen>
-    <Header title="Good to see you" subtitle={dateLabel(today, { weekday: 'long', month: 'long', day: 'numeric' })} action={{ icon: 'user', label: 'Open profile', onPress: () => router.push('/(tabs)/profile') }} />
+    <Header title={nickname ? `Good to see you, ${nickname}` : 'Good to see you'} subtitle={dateLabel(today, { weekday: 'long', month: 'long', day: 'numeric' })} action={{ icon: 'settings', label: 'Open profile', onPress: () => router.push('/(tabs)/profile') }} />
+
+    <Glass style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.lg }}>
+      <BunnyMascot size={76} />
+      <View style={{ flex: 1, marginLeft: spacing.md }}>
+        <Text style={typography.heading}>{nickname ? `Hi, ${nickname}` : 'Hi, bunny'}</Text>
+        <Text style={{ ...typography.small, color: colors.muted, marginTop: 4 }}>
+          {loveNotes.find((note) => note.trim()) ?? 'A little kindness for your day.'}
+        </Text>
+      </View>
+    </Glass>
 
     <Card style={{ padding: spacing.lg, backgroundColor: colors.blush, borderColor: colors.blush }}>
       <Text style={{ ...typography.eyebrow, color: colors.plum }}>YOUR CYCLE</Text>

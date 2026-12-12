@@ -87,6 +87,8 @@ export interface AppSettings {
   periodReminderLeadDays?: number;
   reminderTime?: string;
   dailyReminderTime?: string;
+  nickname?: string;
+  loveNotes?: string[];
 }
 export interface AppData {
   onboarded: boolean;
