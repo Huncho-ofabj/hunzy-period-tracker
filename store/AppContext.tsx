@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Appearance, useColorScheme } from 'react-native';
+import { Appearance, Platform, useColorScheme } from 'react-native';
 import type { AppData, AppSettings, CycleIntelligence, DailyLog, Goal, UserProfile } from '../types';
 import { cycleRepository } from '../services/repository';
 import { rebuildPeriodsFromLogs, removeDailyLog, validateDailyLog, type DailyLogInput } from '../services/dailyLogs';
@@ -15,7 +15,7 @@ const emptyData: AppData = {
   profile: null,
   periods: [],
   logs: {},
-  settings: { notifications: false, appearance: 'system', privacyLock: false, cycleReminders: false },
+  settings: { notifications: false, appearance: 'system', privacyLock: false, cycleReminders: false, nickname: '', loveNotes: [], loveNoteNotifications: false, loveNoteTime: '20:00' },
 };
 
 interface AppContextValue {
@@ -52,6 +52,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   }, [data.settings.appearance, systemColorScheme]);
 
   useEffect(() => {
+    if (Platform.OS === 'web') return;
     Appearance.setColorScheme(data.settings.appearance === 'light' || data.settings.appearance === 'dark'
       ? data.settings.appearance
       : 'unspecified');
@@ -63,7 +64,14 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       if (active && saved) {
         setData({
           ...saved,
-          settings: { ...saved.settings, appearance: saved.settings?.appearance ?? 'system' },
+          settings: {
+            ...saved.settings,
+            appearance: saved.settings?.appearance ?? 'system',
+            nickname: saved.settings?.nickname ?? '',
+            loveNotes: Array.isArray(saved.settings?.loveNotes) ? saved.settings.loveNotes : [],
+            loveNoteNotifications: saved.settings?.loveNoteNotifications ?? false,
+            loveNoteTime: saved.settings?.loveNoteTime ?? '20:00',
+          },
         });
       }
     }).catch((error: unknown) => {
@@ -103,7 +111,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     };
     const period = { id: `period-${lastPeriodStart}`, startDate: lastPeriodStart, endDate: lastPeriodStart };
     const firstLog: DailyLog = {
-      date: lastPeriodStart, period: true, flow: 'medium', cramps: 0, symptoms: [], exercise: false, sex: false, notes: '', updatedAt: new Date().toISOString(),
+      date: lastPeriodStart, period: true, flow: 'medium', cramps: 0, symptoms: [], symptomsRecorded: false, exercise: false, sex: false, notes: '', updatedAt: new Date().toISOString(),
     };
     await persist({ ...emptyData, onboarded: true, profile, periods: [period], logs: { [lastPeriodStart]: firstLog }, settings: data.settings });
   }, [data.settings, persist]);

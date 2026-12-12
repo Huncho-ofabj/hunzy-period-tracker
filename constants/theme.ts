@@ -18,38 +18,38 @@ export interface ThemeColors {
 }
 
 export const lightColors: ThemeColors = {
-  background: '#FFFFFF',
-  surface: '#F7F2EE',
+  background: '#FFF7FA',
+  surface: '#FFFFFF',
   elevated: '#FFFFFF',
-  ink: '#382820',
-  muted: '#75665F',
-  plum: '#815743',
-  plumDark: '#684431',
-  blush: '#F5B8CC',
-  rose: '#A84F6C',
+  ink: '#3A1D2A',
+  muted: '#795D69',
+  plum: '#D6246E',
+  plumDark: '#A81750',
+  blush: '#FFE2EE',
+  rose: '#E84A86',
   sage: '#DCE9DF',
   sageDark: '#3F654F',
-  lavender: '#F1E9EF',
-  line: '#E8DED7',
+  lavender: '#F6E8F0',
+  line: '#F2CCD9',
   amber: '#95621D',
   danger: '#A23D45',
-  overlay: 'rgba(35, 25, 20, 0.48)',
+  overlay: 'rgba(58, 29, 42, 0.48)',
 };
 
 export const darkColors: ThemeColors = {
-  background: '#171311',
-  surface: '#241D19',
-  elevated: '#30251F',
-  ink: '#FFF7F2',
-  muted: '#C1AEA3',
-  plum: '#D0A58C',
-  plumDark: '#E0B89F',
-  blush: '#583A43',
-  rose: '#F0A9C2',
+  background: '#1B1016',
+  surface: '#2B1721',
+  elevated: '#38202B',
+  ink: '#FFF7FA',
+  muted: '#DFC2CE',
+  plum: '#FF5C9E',
+  plumDark: '#FF85B6',
+  blush: '#4A2435',
+  rose: '#FF85B6',
   sage: '#304337',
   sageDark: '#B0D0B8',
-  lavender: '#3B3039',
-  line: '#44352D',
+  lavender: '#432338',
+  line: '#60384A',
   amber: '#F0C27A',
   danger: '#FF9A9D',
   overlay: 'rgba(0, 0, 0, 0.68)',
@@ -57,6 +57,8 @@ export const darkColors: ThemeColors = {
 
 export const spacing = { xs: 6, sm: 10, md: 16, lg: 22, xl: 28, xxl: 40 } as const;
 export const radius = { sm: 12, md: 18, lg: 26, pill: 999 } as const;
+export const wideLayoutBreakpoint = 600;
+export const appContentMaxWidth = 480;
 
 export function createTypography(colors: ThemeColors) {
   return {

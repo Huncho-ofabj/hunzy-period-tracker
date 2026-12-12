@@ -70,6 +70,40 @@ test('disabled preferences produce no reminders', () => {
   assert.deepEqual(buildReminderPlan(settings({ notifications: false, dailyWellbeingReminders: true }), prediction()), []);
 });
 
+test('daily love note notifications are off by default and use only a saved note', () => {
+  const baseline = settings({ cycleReminders: false });
+  assert.deepEqual(buildReminderPlan(baseline, prediction(), new Date(2028, 1, 20)), []);
+
+  const plans = buildReminderPlan(settings({
+    cycleReminders: false,
+    loveNotes: ['  ', 'You are doing better than you think.'],
+    loveNoteNotifications: true,
+    loveNoteTime: '07:35',
+  }), prediction(), new Date(2028, 1, 20));
+
+  assert.equal(plans.length, 1);
+  assert.equal(plans[0].kind, 'love-note');
+  assert.equal(plans[0].hour, 7);
+  assert.equal(plans[0].minute, 35);
+  assert.equal(plans[0].text, 'You are doing better than you think.');
+  assert.match(plans[0].signature, /^love-note:07:35:/);
+  assert.equal(/period|cycle|ovulation/i.test(plans[0].text), false);
+});
+
+test('does not plan daily love notes without text or with an invalid time', () => {
+  assert.deepEqual(buildReminderPlan(settings({
+    cycleReminders: false,
+    loveNotes: [],
+    loveNoteNotifications: true,
+  }), prediction()), []);
+  assert.deepEqual(buildReminderPlan(settings({
+    cycleReminders: false,
+    loveNotes: ['A note'],
+    loveNoteNotifications: true,
+    loveNoteTime: '24:00',
+  }), prediction()), []);
+});
+
 test('changing the period preference removes only that reminder and preserves existing settings', () => {
   const before = settings({ dailyWellbeingReminders: true, dailyReminderTime: '19:30' });
   const after = { ...before, cycleReminders: false };

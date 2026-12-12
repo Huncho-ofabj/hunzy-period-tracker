@@ -11,7 +11,7 @@ import { SectionHeader } from '../../components/SectionHeader';
 import { Toggle } from '../../components/Toggle';
 import { radius, spacing } from '../../constants/theme';
 import { useApp } from '../../store/AppContext';
-import { AppSettings, Appearance } from '../../types';
+import { AppSettings } from '../../types';
 import { requestNotificationPermission } from '../../services/notifications';
 import { isValidReminderTime } from '../../services/notificationPlan';
 import { useTheme } from '../../store/ThemeContext';
@@ -25,6 +25,9 @@ export default function ProfileScreen() {
   const [periodLength, setPeriodLength] = useState(String(data.profile?.periodLength ?? 5));
   const [reminderTime, setReminderTime] = useState(data.settings.reminderTime ?? '09:00');
   const [dailyReminderTime, setDailyReminderTime] = useState(data.settings.dailyReminderTime ?? '20:00');
+  const [loveNoteTime, setLoveNoteTime] = useState(data.settings.loveNoteTime ?? '20:00');
+  const [nickname, setNickname] = useState(data.settings.nickname ?? '');
+  const [loveNotesText, setLoveNotesText] = useState((data.settings.loveNotes ?? []).join('\n'));
   const [saving, setSaving] = useState(false);
   const settings = data.settings;
   const inputStyle = { ...typography.body, minHeight: 52, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.elevated };
@@ -32,7 +35,10 @@ export default function ProfileScreen() {
   useEffect(() => {
     setReminderTime(settings.reminderTime ?? '09:00');
     setDailyReminderTime(settings.dailyReminderTime ?? '20:00');
-  }, [settings.reminderTime, settings.dailyReminderTime]);
+    setLoveNoteTime(settings.loveNoteTime ?? '20:00');
+    setNickname(settings.nickname ?? '');
+    setLoveNotesText((settings.loveNotes ?? []).join('\n'));
+  }, [settings.reminderTime, settings.dailyReminderTime, settings.loveNoteTime, settings.nickname, settings.loveNotes]);
 
   const setPreference = async (patch: Partial<AppSettings>) => {
     try {
@@ -52,8 +58,8 @@ export default function ProfileScreen() {
         return;
       }
       const otherEnabled = kind === 'period'
-        ? settings.dailyWellbeingReminders === true
-        : settings.cycleReminders;
+        ? settings.dailyWellbeingReminders === true || settings.loveNoteNotifications === true
+        : settings.cycleReminders || settings.loveNoteNotifications === true;
       const field = kind === 'period' ? 'cycleReminders' : 'dailyWellbeingReminders';
       await updateSettings({
         [field]: enabled,
@@ -65,7 +71,30 @@ export default function ProfileScreen() {
     }
   };
 
-  const saveReminderTime = async (field: 'reminderTime' | 'dailyReminderTime', value: string) => {
+  const toggleLoveNoteReminder = async (enabled: boolean) => {
+    try {
+      if (enabled && !settings.loveNotes?.some((note) => note.trim())) {
+        Alert.alert('Add a love note first', 'Write and save at least one note in Your nickname and love notes before turning on this reminder.');
+        return;
+      }
+      if (enabled && !await requestNotificationPermission()) {
+        Alert.alert(
+          'Notifications are off',
+          'HUNZY cannot schedule this reminder without notification permission. You can enable notifications in your device settings, then try again.',
+        );
+        return;
+      }
+      await updateSettings({
+        loveNoteNotifications: enabled,
+        notifications: enabled || settings.cycleReminders || settings.dailyWellbeingReminders === true,
+      });
+    } catch (error) {
+      console.error('Unable to update love note reminder preference', error);
+      Alert.alert('Could not update reminder', 'Please try again.');
+    }
+  };
+
+  const saveReminderTime = async (field: 'reminderTime' | 'dailyReminderTime' | 'loveNoteTime', value: string) => {
     if (!isValidReminderTime(value)) {
       Alert.alert('Check the time', 'Enter a time in 24-hour format, such as 09:30.');
       return;
@@ -160,13 +189,61 @@ export default function ProfileScreen() {
         placeholder="20:00"
         style={[inputStyle, { marginBottom: spacing.md }]}
       />
-      {reminderPermissionGranted === false && (settings.cycleReminders || settings.dailyWellbeingReminders) && (
+      <Divider />
+      <Toggle
+        title="Daily love note"
+        description="A private note from your saved list. Notification text never includes cycle details."
+        value={settings.notifications && settings.loveNoteNotifications === true}
+        onValueChange={(value) => void toggleLoveNoteReminder(value)}
+      />
+      <TextInput
+        value={loveNoteTime}
+        onChangeText={setLoveNoteTime}
+        onEndEditing={() => void saveReminderTime('loveNoteTime', loveNoteTime)}
+        keyboardType="numbers-and-punctuation"
+        accessibilityLabel="Daily love note reminder time in 24-hour format"
+        placeholder="20:00"
+        style={[inputStyle, { marginBottom: spacing.md }]}
+      />
+      {reminderPermissionGranted === false && (settings.cycleReminders || settings.dailyWellbeingReminders || settings.loveNoteNotifications) && (
         <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.danger, paddingBottom: spacing.md }}>
           {Platform.OS === 'web' ? 'Local reminders are available in the mobile app, not the web version.' : 'Notifications are not permitted. Enable them in your device settings to receive reminders.'}
         </Text>
       )}
       {reminderSyncError && <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.danger, paddingBottom: spacing.md }}>{reminderSyncError}</Text>}
       <Text style={{ ...typography.caption, paddingBottom: spacing.md }}>Delivery time can vary because of device power and notification settings. Calendar estimates are approximate and cannot confirm ovulation or prevent pregnancy.</Text>
+    </Card>
+
+    <SectionHeader title="Your nickname" />
+    <Card>
+      <Text style={{ ...typography.caption, marginBottom: spacing.sm }}>Choose the name HUNZY uses for you.</Text>
+      <TextInput
+        value={nickname}
+        onChangeText={setNickname}
+        maxLength={30}
+        placeholder="Nickname"
+        placeholderTextColor={colors.muted}
+        accessibilityLabel="Nickname"
+        style={[inputStyle, { marginBottom: spacing.md }]}
+      />
+      <Text style={{ ...typography.label, marginBottom: spacing.xs }}>Love notes</Text>
+      <TextInput
+        value={loveNotesText}
+        onChangeText={setLoveNotesText}
+        multiline
+        maxLength={1000}
+        placeholder="Add one note per line"
+        placeholderTextColor={colors.muted}
+        accessibilityLabel="Editable love notes"
+        style={[inputStyle, { minHeight: 96, textAlignVertical: 'top', marginBottom: spacing.md }]}
+      />
+      <Button
+        title="Save personal touches"
+        onPress={() => void setPreference({
+          nickname: nickname.trim(),
+          loveNotes: loveNotesText.split('\n').map((note) => note.trim()).filter(Boolean),
+        })}
+      />
     </Card>
 
     <SectionHeader title="Appearance" />
