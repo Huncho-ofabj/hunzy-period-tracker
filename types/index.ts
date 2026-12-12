@@ -89,6 +89,8 @@ export interface AppSettings {
   dailyReminderTime?: string;
   nickname?: string;
   loveNotes?: string[];
+  loveNoteNotifications?: boolean;
+  loveNoteTime?: string;
 }
 export interface AppData {
   onboarded: boolean;

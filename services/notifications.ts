@@ -100,7 +100,7 @@ async function reconcileLocalReminders(
       if (!data || typeof data !== 'object' || !(APP_TAG in data)) return [];
       const kind = data[APP_TAG];
       const signature = data.lumaReminderSignature;
-      if ((kind !== 'period' && kind !== 'daily') || typeof signature !== 'string') return [];
+      if ((kind !== 'period' && kind !== 'daily' && kind !== 'love-note') || typeof signature !== 'string') return [];
       return [{ identifier: notification.identifier, signature }];
     });
     const changes = planReminderChanges(owned, desired);
@@ -108,10 +108,16 @@ async function reconcileLocalReminders(
     for (const plan of changes.toSchedule) {
       const common = {
         content: {
-          title: plan.kind === 'period' ? 'Your period may be approaching' : 'A moment for your wellbeing',
+          title: plan.kind === 'period'
+            ? 'Your period may be approaching'
+            : plan.kind === 'love-note'
+              ? 'A little note for you'
+              : 'A moment for your wellbeing',
           body: plan.kind === 'period'
             ? 'Your cycle estimate suggests your period may be coming soon. Dates are estimates, not guarantees.'
-            : 'Take a moment to check in with how you are feeling today.',
+            : plan.kind === 'love-note'
+              ? plan.text
+              : 'Take a moment to check in with how you are feeling today.',
           data: { [APP_TAG]: plan.kind, lumaReminderSignature: plan.signature },
           sound: false,
         },
@@ -145,7 +151,7 @@ async function cancelOwnedNotifications(Notifications: NotificationsModule): Pro
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const owned = scheduled.filter((notification) => {
     const kind = notification.content.data?.[APP_TAG];
-    return kind === 'period' || kind === 'daily';
+    return kind === 'period' || kind === 'daily' || kind === 'love-note';
   });
   for (const notification of owned) {
     await Notifications.cancelScheduledNotificationAsync(notification.identifier);

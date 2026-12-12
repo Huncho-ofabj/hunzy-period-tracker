@@ -25,6 +25,7 @@ export default function ProfileScreen() {
   const [periodLength, setPeriodLength] = useState(String(data.profile?.periodLength ?? 5));
   const [reminderTime, setReminderTime] = useState(data.settings.reminderTime ?? '09:00');
   const [dailyReminderTime, setDailyReminderTime] = useState(data.settings.dailyReminderTime ?? '20:00');
+  const [loveNoteTime, setLoveNoteTime] = useState(data.settings.loveNoteTime ?? '20:00');
   const [nickname, setNickname] = useState(data.settings.nickname ?? '');
   const [loveNotesText, setLoveNotesText] = useState((data.settings.loveNotes ?? []).join('\n'));
   const [saving, setSaving] = useState(false);
@@ -34,9 +35,10 @@ export default function ProfileScreen() {
   useEffect(() => {
     setReminderTime(settings.reminderTime ?? '09:00');
     setDailyReminderTime(settings.dailyReminderTime ?? '20:00');
+    setLoveNoteTime(settings.loveNoteTime ?? '20:00');
     setNickname(settings.nickname ?? '');
     setLoveNotesText((settings.loveNotes ?? []).join('\n'));
-  }, [settings.reminderTime, settings.dailyReminderTime, settings.nickname, settings.loveNotes]);
+  }, [settings.reminderTime, settings.dailyReminderTime, settings.loveNoteTime, settings.nickname, settings.loveNotes]);
 
   const setPreference = async (patch: Partial<AppSettings>) => {
     try {
@@ -56,8 +58,8 @@ export default function ProfileScreen() {
         return;
       }
       const otherEnabled = kind === 'period'
-        ? settings.dailyWellbeingReminders === true
-        : settings.cycleReminders;
+        ? settings.dailyWellbeingReminders === true || settings.loveNoteNotifications === true
+        : settings.cycleReminders || settings.loveNoteNotifications === true;
       const field = kind === 'period' ? 'cycleReminders' : 'dailyWellbeingReminders';
       await updateSettings({
         [field]: enabled,
@@ -69,7 +71,30 @@ export default function ProfileScreen() {
     }
   };
 
-  const saveReminderTime = async (field: 'reminderTime' | 'dailyReminderTime', value: string) => {
+  const toggleLoveNoteReminder = async (enabled: boolean) => {
+    try {
+      if (enabled && !settings.loveNotes?.some((note) => note.trim())) {
+        Alert.alert('Add a love note first', 'Write and save at least one note in Your nickname and love notes before turning on this reminder.');
+        return;
+      }
+      if (enabled && !await requestNotificationPermission()) {
+        Alert.alert(
+          'Notifications are off',
+          'HUNZY cannot schedule this reminder without notification permission. You can enable notifications in your device settings, then try again.',
+        );
+        return;
+      }
+      await updateSettings({
+        loveNoteNotifications: enabled,
+        notifications: enabled || settings.cycleReminders || settings.dailyWellbeingReminders === true,
+      });
+    } catch (error) {
+      console.error('Unable to update love note reminder preference', error);
+      Alert.alert('Could not update reminder', 'Please try again.');
+    }
+  };
+
+  const saveReminderTime = async (field: 'reminderTime' | 'dailyReminderTime' | 'loveNoteTime', value: string) => {
     if (!isValidReminderTime(value)) {
       Alert.alert('Check the time', 'Enter a time in 24-hour format, such as 09:30.');
       return;
@@ -164,7 +189,23 @@ export default function ProfileScreen() {
         placeholder="20:00"
         style={[inputStyle, { marginBottom: spacing.md }]}
       />
-      {reminderPermissionGranted === false && (settings.cycleReminders || settings.dailyWellbeingReminders) && (
+      <Divider />
+      <Toggle
+        title="Daily love note"
+        description="A private note from your saved list. Notification text never includes cycle details."
+        value={settings.notifications && settings.loveNoteNotifications === true}
+        onValueChange={(value) => void toggleLoveNoteReminder(value)}
+      />
+      <TextInput
+        value={loveNoteTime}
+        onChangeText={setLoveNoteTime}
+        onEndEditing={() => void saveReminderTime('loveNoteTime', loveNoteTime)}
+        keyboardType="numbers-and-punctuation"
+        accessibilityLabel="Daily love note reminder time in 24-hour format"
+        placeholder="20:00"
+        style={[inputStyle, { marginBottom: spacing.md }]}
+      />
+      {reminderPermissionGranted === false && (settings.cycleReminders || settings.dailyWellbeingReminders || settings.loveNoteNotifications) && (
         <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.danger, paddingBottom: spacing.md }}>
           {Platform.OS === 'web' ? 'Local reminders are available in the mobile app, not the web version.' : 'Notifications are not permitted. Enable them in your device settings to receive reminders.'}
         </Text>

@@ -3,7 +3,8 @@ import { addDays, formatDateInput, parseDateInput } from '../utils/dates.ts';
 
 export type ReminderPlan =
   | { kind: 'period'; signature: string; date: Date }
-  | { kind: 'daily'; signature: string; hour: number; minute: number };
+  | { kind: 'daily'; signature: string; hour: number; minute: number }
+  | { kind: 'love-note'; signature: string; hour: number; minute: number; text: string };
 
 export interface ScheduledReminder {
   identifier: string;
@@ -18,6 +19,14 @@ export interface ReminderChanges {
 export function isValidReminderTime(value: string): boolean {
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
   return match !== null;
+}
+
+function hashNote(note: string): string {
+  let hash = 2166136261;
+  for (let index = 0; index < note.length; index += 1) {
+    hash = Math.imul(hash ^ note.charCodeAt(index), 16777619);
+  }
+  return (hash >>> 0).toString(36);
 }
 
 function localDateAtTime(dateKey: string, time: string): Date | null {
@@ -63,6 +72,20 @@ export function buildReminderPlan(
       const [hour, minute] = time.split(':').map(Number);
       plans.push({ kind: 'daily', hour, minute, signature: `daily:${time}` });
     }
+  }
+
+  const loveNote = settings.loveNotes?.find((note) => note.trim());
+  const loveNoteTime = settings.loveNoteTime ?? '20:00';
+  if (settings.notifications && settings.loveNoteNotifications === true
+    && loveNote && isValidReminderTime(loveNoteTime)) {
+    const [hour, minute] = loveNoteTime.split(':').map(Number);
+    plans.push({
+      kind: 'love-note',
+      hour,
+      minute,
+      text: loveNote,
+      signature: `love-note:${loveNoteTime}:${hashNote(loveNote)}`,
+    });
   }
 
   return plans;

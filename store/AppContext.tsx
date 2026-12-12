@@ -15,7 +15,7 @@ const emptyData: AppData = {
   profile: null,
   periods: [],
   logs: {},
-  settings: { notifications: false, appearance: 'system', privacyLock: false, cycleReminders: false, nickname: '', loveNotes: [] },
+  settings: { notifications: false, appearance: 'system', privacyLock: false, cycleReminders: false, nickname: '', loveNotes: [], loveNoteNotifications: false, loveNoteTime: '20:00' },
 };
 
 interface AppContextValue {
@@ -68,6 +68,8 @@ export function AppProvider({ children }: React.PropsWithChildren) {
             appearance: saved.settings?.appearance ?? 'system',
             nickname: saved.settings?.nickname ?? '',
             loveNotes: Array.isArray(saved.settings?.loveNotes) ? saved.settings.loveNotes : [],
+            loveNoteNotifications: saved.settings?.loveNoteNotifications ?? false,
+            loveNoteTime: saved.settings?.loveNoteTime ?? '20:00',
           },
         });
       }
