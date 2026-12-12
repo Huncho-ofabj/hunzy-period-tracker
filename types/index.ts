@@ -1,8 +1,25 @@
-export type FlowLevel = 'spotting' | 'light' | 'medium' | 'heavy';
-export type Mood = 'happy' | 'calm' | 'neutral' | 'sad' | 'anxious' | 'irritable' | 'low' | 'energized';
+export type FlowLevel = 'spotting' | 'light' | 'medium' | 'heavy' | 'extreme';
+export type Mood =
+  | 'happy'
+  | 'calm'
+  | 'neutral'
+  | 'sad'
+  | 'anxious'
+  | 'irritable'
+  | 'low'
+  | 'energized'
+  | 'hopeful'
+  | 'overwhelmed'
+  | 'content'
+  | 'lonely'
+  | 'frustrated'
+  | 'grateful'
+  | 'restless';
 export type Symptom =
   | 'cramps'
   | 'headache'
+  | 'migraine'
+  | 'dizziness'
   | 'bloating'
   | 'fatigue'
   | 'acne'
@@ -43,6 +60,18 @@ export interface DailyLog {
   sleepHours?: number;
   exercise: boolean;
   sex: boolean;
+  waterCups?: number;
+  weight?: number;
+  weightUnit?: 'kg' | 'lb';
+  temperature?: number;
+  temperatureUnit?: 'c' | 'f';
+  medicine?: string;
+  ovulationTest?: 'positive' | 'negative' | 'unclear';
+  breastSelfExam?: boolean;
+  breastChanges?: boolean;
+  protectionUsed?: boolean;
+  orgasm?: boolean;
+  sexCount?: number;
   notes: string;
   createdAt?: string;
   updatedAt: string;

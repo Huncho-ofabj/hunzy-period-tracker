@@ -92,6 +92,70 @@ test('validates symptom and wellbeing rating ranges and custom symptom descripti
   assert.throws(() => validateDailyLog({ ...validInput, date: '2024-02-30' }), RangeError);
 });
 
+test('validates extended daily trackers while retaining optional and private entries', () => {
+  const saved = validateDailyLog({
+    date: '2025-03-01',
+    period: true,
+    flow: 'extreme',
+    cramps: 0,
+    mood: 'hopeful',
+    symptoms: ['migraine', 'dizziness'],
+    symptomsRecorded: true,
+    exercise: false,
+    sex: true,
+    waterCups: 8,
+    weight: 62.5,
+    weightUnit: 'kg',
+    temperature: 98.6,
+    temperatureUnit: 'f',
+    medicine: 'Medication note',
+    ovulationTest: 'positive',
+    breastSelfExam: true,
+    breastChanges: true,
+    protectionUsed: false,
+    orgasm: true,
+    sexCount: 2,
+    notes: '',
+  });
+
+  assert.equal(saved.flow, 'extreme');
+  assert.equal(saved.mood, 'hopeful');
+  assert.deepEqual(saved.symptoms, ['migraine', 'dizziness']);
+  assert.equal(saved.waterCups, 8);
+  assert.equal(saved.weight, 62.5);
+  assert.equal(saved.temperatureUnit, 'f');
+  assert.equal(saved.ovulationTest, 'positive');
+  assert.equal(saved.breastChanges, true);
+  assert.equal(saved.protectionUsed, false);
+  assert.equal(saved.orgasm, true);
+  assert.equal(saved.sexCount, 2);
+});
+
+test('rejects invalid tracker values and clears sex details when activity is not selected', () => {
+  const input = {
+    date: '2025-03-01',
+    period: false,
+    cramps: 0,
+    symptoms: [],
+    exercise: false,
+    sex: true,
+    notes: '',
+  };
+  assert.throws(() => validateDailyLog({ ...input, waterCups: 31 }), RangeError);
+  assert.throws(() => validateDailyLog({ ...input, weight: 60 }), RangeError);
+  assert.throws(() => validateDailyLog({ ...input, temperature: 98.6, temperatureUnit: 'c' }), RangeError);
+  assert.throws(() => validateDailyLog({ ...input, ovulationTest: 'maybe' }), RangeError);
+  assert.throws(() => validateDailyLog({ ...input, breastChanges: true }), RangeError);
+  assert.throws(() => validateDailyLog({ ...input, sexCount: 100 }), RangeError);
+
+  const prior = record('2025-03-01', { sex: true, protectionUsed: true, orgasm: true, sexCount: 3 });
+  const saved = validateDailyLog({ ...input, sex: false }, prior);
+  assert.equal(saved.sex, false);
+  assert.equal(saved.protectionUsed, undefined);
+  assert.equal(saved.orgasm, undefined);
+  assert.equal(saved.sexCount, undefined);
+});
+
 test('distinguishes explicitly symptom-free days from unrecorded symptoms', () => {
   const explicitNoSymptoms = validateDailyLog({
     date: '2025-03-01',

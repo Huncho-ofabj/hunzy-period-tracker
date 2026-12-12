@@ -15,7 +15,7 @@ import type { DailyLog, FlowLevel, Mood, Symptom, SymptomEntry } from '../../typ
 import { addDays, dateFromKey, dateLabel, formatDateInput } from '../../utils/dates';
 import { MOOD_CATALOGUE, SYMPTOM_CATALOGUE } from '../../services/dailyLogs';
 
-const flows: FlowLevel[] = ['spotting', 'light', 'medium', 'heavy'];
+const flows: FlowLevel[] = ['spotting', 'light', 'medium', 'heavy', 'extreme'];
 const severityLabels = ['Very mild', 'Mild', 'Moderate', 'Strong', 'Very strong'];
 const moodIcons: Record<Mood, keyof typeof Feather.glyphMap> = {
   happy: 'sun',
@@ -26,10 +26,19 @@ const moodIcons: Record<Mood, keyof typeof Feather.glyphMap> = {
   irritable: 'alert-circle',
   low: 'battery',
   energized: 'zap',
+  hopeful: 'sunrise',
+  overwhelmed: 'wind',
+  content: 'smile',
+  lonely: 'user',
+  frustrated: 'alert-triangle',
+  grateful: 'heart',
+  restless: 'activity',
 };
 const symptomIcons: Record<Symptom, keyof typeof Feather.glyphMap> = {
   cramps: 'activity',
   headache: 'thermometer',
+  migraine: 'activity',
+  dizziness: 'wind',
   bloating: 'circle',
   fatigue: 'battery',
   acne: 'sun',
@@ -61,6 +70,18 @@ export default function LogScreen() {
   const [sleep, setSleep] = useState('');
   const [exercise, setExercise] = useState(false);
   const [sex, setSex] = useState(false);
+  const [waterCups, setWaterCups] = useState('');
+  const [weight, setWeight] = useState('');
+  const [weightUnit, setWeightUnit] = useState<'kg' | 'lb'>('kg');
+  const [temperature, setTemperature] = useState('');
+  const [temperatureUnit, setTemperatureUnit] = useState<'c' | 'f'>('c');
+  const [medicine, setMedicine] = useState('');
+  const [ovulationTest, setOvulationTest] = useState<DailyLog['ovulationTest']>();
+  const [breastSelfExam, setBreastSelfExam] = useState(false);
+  const [breastChanges, setBreastChanges] = useState<boolean | undefined>();
+  const [protectionUsed, setProtectionUsed] = useState<boolean | undefined>();
+  const [orgasm, setOrgasm] = useState<boolean | undefined>();
+  const [sexCount, setSexCount] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -88,6 +109,18 @@ export default function LogScreen() {
     setSleep(existing?.sleepHours === undefined ? '' : String(existing.sleepHours));
     setExercise(existing?.exercise ?? false);
     setSex(existing?.sex ?? false);
+    setWaterCups(existing?.waterCups === undefined ? '' : String(existing.waterCups));
+    setWeight(existing?.weight === undefined ? '' : String(existing.weight));
+    setWeightUnit(existing?.weightUnit ?? 'kg');
+    setTemperature(existing?.temperature === undefined ? '' : String(existing.temperature));
+    setTemperatureUnit(existing?.temperatureUnit ?? 'c');
+    setMedicine(existing?.medicine ?? '');
+    setOvulationTest(existing?.ovulationTest);
+    setBreastSelfExam(existing?.breastSelfExam ?? false);
+    setBreastChanges(existing?.breastChanges);
+    setProtectionUsed(existing?.protectionUsed);
+    setOrgasm(existing?.orgasm);
+    setSexCount(existing?.sexCount === undefined ? '' : String(existing.sexCount));
     setNotes(existing?.notes ?? '');
     setSaved(false);
   }, [date]);
@@ -116,6 +149,36 @@ export default function LogScreen() {
     setSymptomsRecorded(true);
     setSaved(false);
   };
+  const toggleSexTracking = () => {
+    const next = !sex;
+    setSex(next);
+    if (!next) {
+      setProtectionUsed(undefined);
+      setOrgasm(undefined);
+      setSexCount('');
+    }
+    setSaved(false);
+  };
+  const changeWeightUnit = (unit: 'kg' | 'lb') => {
+    if (unit !== weightUnit && weight.trim()) {
+      const value = Number(weight);
+      if (Number.isFinite(value)) {
+        setWeight((unit === 'lb' ? value * 2.20462 : value / 2.20462).toFixed(1));
+      }
+    }
+    setWeightUnit(unit);
+    setSaved(false);
+  };
+  const changeTemperatureUnit = (unit: 'c' | 'f') => {
+    if (unit !== temperatureUnit && temperature.trim()) {
+      const value = Number(temperature);
+      if (Number.isFinite(value)) {
+        setTemperature((unit === 'f' ? value * 9 / 5 + 32 : (value - 32) * 5 / 9).toFixed(1));
+      }
+    }
+    setTemperatureUnit(unit);
+    setSaved(false);
+  };
   const deleteSavedLog = () => Alert.alert(
     'Delete this check-in?',
     period
@@ -141,6 +204,18 @@ export default function LogScreen() {
             setSleep('');
             setExercise(false);
             setSex(false);
+            setWaterCups('');
+            setWeight('');
+            setWeightUnit('kg');
+            setTemperature('');
+            setTemperatureUnit('c');
+            setMedicine('');
+            setOvulationTest(undefined);
+            setBreastSelfExam(false);
+            setBreastChanges(undefined);
+            setProtectionUsed(undefined);
+            setOrgasm(undefined);
+            setSexCount('');
             setNotes('');
             setSaved(false);
             Alert.alert('Check-in deleted', 'The saved check-in for this date was removed.');
@@ -176,6 +251,18 @@ export default function LogScreen() {
         sleepHours: sleepValue,
         exercise,
         sex,
+        waterCups: waterCups.trim() ? Number(waterCups) : undefined,
+        weight: weight.trim() ? Number(weight) : undefined,
+        weightUnit,
+        temperature: temperature.trim() ? Number(temperature) : undefined,
+        temperatureUnit,
+        medicine: medicine.trim() || undefined,
+        ovulationTest,
+        breastSelfExam: breastSelfExam ? true : undefined,
+        breastChanges: breastSelfExam ? breastChanges : undefined,
+        protectionUsed: sex ? protectionUsed : undefined,
+        orgasm: sex ? orgasm : undefined,
+        sexCount: sex && sexCount.trim() ? Number(sexCount) : undefined,
         notes: notes.trim(),
       };
       await saveLog(log);
@@ -223,7 +310,7 @@ export default function LogScreen() {
       <ChoicePill label={period ? 'Period logged' : 'No period today'} selected={period} onPress={() => { setPeriod(!period); setSaved(false); }} />
       {period && <View style={{ marginTop: spacing.md }}>
         <Text style={{ ...typography.label, marginBottom: spacing.sm }}>Flow</Text>
-        <View style={{ flexDirection: 'row', gap: spacing.xs }}>{flows.map((item) => <ChoicePill key={item} label={item} selected={flow === item} onPress={() => { setFlow(item); setSaved(false); }} style={{ flex: 1 }} />)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>{flows.map((item) => <ChoicePill key={item} label={item} selected={flow === item} onPress={() => { setFlow(item); setSaved(false); }} style={{ flexGrow: 1, flexBasis: '28%' }} />)}</View>
       </View>}
       <SectionHeader title="Cramps" detail={['None', 'Mild', 'Moderate', 'Strong'][cramps]} />
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>{[0, 1, 2, 3].map((value) => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ selected: cramps === value }} accessibilityLabel={`${['No', 'Mild', 'Moderate', 'Strong'][value]} cramps`} onPress={() => { setCramps(value); setSaved(false); }} style={{ flex: 1, height: 44, borderRadius: radius.pill, backgroundColor: cramps === value ? colors.plum : colors.background, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: cramps === value ? colors.surface : colors.muted }}>{value === 0 ? '—' : '●'.repeat(value)}</Text></Pressable>)}</View>
@@ -284,8 +371,74 @@ export default function LogScreen() {
       <TextInput value={sleep} onChangeText={(value) => { setSleep(value); setSaved(false); }} keyboardType="decimal-pad" placeholder="For example, 7.5" placeholderTextColor={colors.muted} accessibilityLabel="Sleep hours" style={fieldStyle} />
       <View style={dividerStyle} />
       <ChoicePill label="I moved my body today" selected={exercise} onPress={() => { setExercise(!exercise); setSaved(false); }} style={{ marginBottom: spacing.sm }} />
-      <ChoicePill label="Sexual activity" selected={sex} onPress={() => { setSex(!sex); setSaved(false); }} />
-      <Text style={{ ...typography.caption, marginTop: spacing.xs }}>This stays private on your device.</Text>
+      <ChoicePill label="Sexual activity" selected={sex} onPress={toggleSexTracking} />
+      {sex && <View style={{ marginTop: spacing.md }}>
+        <Text style={{ ...typography.label, marginBottom: spacing.sm }}>Optional sex life details · private</Text>
+        <Text style={{ ...typography.caption, marginBottom: spacing.xs }}>Protection used?</Text>
+        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+          <ChoicePill label="Yes" selected={protectionUsed === true} onPress={() => { setProtectionUsed(protectionUsed === true ? undefined : true); setSaved(false); }} />
+          <ChoicePill label="No" selected={protectionUsed === false} onPress={() => { setProtectionUsed(protectionUsed === false ? undefined : false); setSaved(false); }} />
+        </View>
+        <Text style={{ ...typography.caption, marginTop: spacing.md, marginBottom: spacing.xs }}>Orgasm?</Text>
+        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+          <ChoicePill label="Yes" selected={orgasm === true} onPress={() => { setOrgasm(orgasm === true ? undefined : true); setSaved(false); }} />
+          <ChoicePill label="No" selected={orgasm === false} onPress={() => { setOrgasm(orgasm === false ? undefined : false); setSaved(false); }} />
+        </View>
+        <Text style={{ ...typography.label, marginTop: spacing.md, marginBottom: spacing.xs }}>Number of times (optional)</Text>
+        <TextInput value={sexCount} onChangeText={(value) => { setSexCount(value); setSaved(false); }} keyboardType="number-pad" maxLength={2} placeholder="Count" placeholderTextColor={colors.muted} accessibilityLabel="Sexual activity count" style={fieldStyle} />
+        <Text style={{ ...typography.caption, marginTop: spacing.xs }}>These details stay private on this device.</Text>
+      </View>}
+    </Card>
+
+    <SectionHeader title="Body & health trackers" detail="All optional" />
+    <Card>
+      <Text style={{ ...typography.label, marginBottom: spacing.xs }}>Water (glasses)</Text>
+      <TextInput value={waterCups} onChangeText={(value) => { setWaterCups(value); setSaved(false); }} keyboardType="number-pad" maxLength={2} placeholder="Number of glasses" placeholderTextColor={colors.muted} accessibilityLabel="Water in glasses" style={fieldStyle} />
+
+      <Text style={{ ...typography.label, marginTop: spacing.md, marginBottom: spacing.xs }}>Weight</Text>
+      <View style={{ flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.xs }}>
+        {(['kg', 'lb'] as const).map((unit) => <ChoicePill key={unit} label={unit} selected={weightUnit === unit} onPress={() => changeWeightUnit(unit)} />)}
+      </View>
+      <TextInput value={weight} onChangeText={(value) => { setWeight(value); setSaved(false); }} keyboardType="decimal-pad" placeholder={`Weight (${weightUnit})`} placeholderTextColor={colors.muted} accessibilityLabel={`Weight in ${weightUnit}`} style={fieldStyle} />
+
+      <Text style={{ ...typography.label, marginTop: spacing.md, marginBottom: spacing.xs }}>Temperature</Text>
+      <View style={{ flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.xs }}>
+        {(['c', 'f'] as const).map((unit) => <ChoicePill key={unit} label={unit === 'c' ? '°C' : '°F'} selected={temperatureUnit === unit} onPress={() => changeTemperatureUnit(unit)} />)}
+      </View>
+      <TextInput value={temperature} onChangeText={(value) => { setTemperature(value); setSaved(false); }} keyboardType="decimal-pad" placeholder={`Temperature (°${temperatureUnit.toUpperCase()})`} placeholderTextColor={colors.muted} accessibilityLabel={`Temperature in °${temperatureUnit.toUpperCase()}`} style={fieldStyle} />
+
+      <Text style={{ ...typography.label, marginTop: spacing.md, marginBottom: spacing.xs }}>Medicine (optional)</Text>
+      <TextInput value={medicine} onChangeText={(value) => { setMedicine(value); setSaved(false); }} maxLength={500} placeholder="Name or note" placeholderTextColor={colors.muted} accessibilityLabel="Medicine taken" style={fieldStyle} />
+
+      <Text style={{ ...typography.label, marginTop: spacing.md, marginBottom: spacing.xs }}>Ovulation test</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+        {([
+          ['positive', 'Positive'],
+          ['negative', 'Negative'],
+          ['unclear', 'Unclear'],
+        ] as const).map(([value, label]) => <ChoicePill key={value} label={label} selected={ovulationTest === value} onPress={() => { setOvulationTest(ovulationTest === value ? undefined : value); setSaved(false); }} />)}
+      </View>
+
+      <View style={{ height: 1, backgroundColor: colors.line, marginVertical: spacing.md }} />
+      <ChoicePill
+        label="I did a breast self-exam"
+        selected={breastSelfExam}
+        onPress={() => {
+          setBreastSelfExam(!breastSelfExam);
+          if (breastSelfExam) setBreastChanges(undefined);
+          setSaved(false);
+        }}
+      />
+      {breastSelfExam && <>
+        <Text style={{ ...typography.caption, marginTop: spacing.md, marginBottom: spacing.xs }}>Did you notice a change?</Text>
+        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+          <ChoicePill label="No changes" selected={breastChanges === false} onPress={() => { setBreastChanges(false); setSaved(false); }} />
+          <ChoicePill label="Yes, a change" selected={breastChanges === true} onPress={() => { setBreastChanges(true); setSaved(false); }} />
+        </View>
+        {breastChanges === true && <Text accessibilityRole="alert" style={{ ...typography.small, color: colors.plumDark, marginTop: spacing.sm }}>
+          If you noticed a lump or another breast change, consider contacting a clinician for personalized advice.
+        </Text>}
+      </>}
     </Card>
 
     <SectionHeader title="Notes" detail="Only for you" />
