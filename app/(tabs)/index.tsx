@@ -34,6 +34,12 @@ export default function HomeScreen() {
   const cycleDay = latestStart
     ? dayDifference(dateFromKey(latestStart), today) + 1
     : null;
+  const activePeriod = data.periods.find((period) =>
+    period.startDate <= todayKey && (!period.endDate || period.endDate >= todayKey),
+  );
+  const periodDay = activePeriod
+    ? dayDifference(dateFromKey(activePeriod.startDate), today) + 1
+    : null;
   const nextPeriod = cycleIntelligence.prediction.nextPeriodStart
     ? dateFromKey(cycleIntelligence.prediction.nextPeriodStart)
     : null;
@@ -58,14 +64,19 @@ export default function HomeScreen() {
     </Glass>
 
     <Card style={{ padding: spacing.lg, backgroundColor: colors.blush, borderColor: colors.blush }}>
-      <Text style={{ ...typography.eyebrow, color: colors.plum }}>YOUR CYCLE</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={{ ...typography.eyebrow, color: colors.plum }}>YOUR CYCLE</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Edit cycle settings" onPress={() => router.push('/(tabs)/profile')} hitSlop={10}>
+          <Feather name="edit-2" size={17} color={colors.plum} />
+        </Pressable>
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.md }}>
         <View style={{ width: 114, height: 114, borderRadius: 57, backgroundColor: colors.elevated, alignItems: 'center', justifyContent: 'center', borderWidth: 8, borderColor: colors.line }}>
-          <Text style={{ fontSize: 36, fontWeight: '600', color: colors.plumDark }}>{cycleDay === null ? '—' : Math.max(1, cycleDay)}</Text>
-          <Text style={typography.caption}>cycle day</Text>
+          <Text style={{ fontSize: 36, fontWeight: '600', color: colors.plumDark }}>{periodDay ?? (cycleDay === null ? '—' : Math.max(1, cycleDay))}</Text>
+          <Text style={typography.caption}>{periodDay ? 'period day' : 'cycle day'}</Text>
         </View>
         <View style={{ flex: 1, marginLeft: spacing.lg }}>
-          <Text style={{ ...typography.heading, fontSize: 21 }}>A moment for you</Text>
+          <Text style={{ ...typography.heading, fontSize: 21 }}>{periodDay ? `Period day ${periodDay}` : cycleDay === null ? 'Your cycle' : `Cycle day ${Math.max(1, cycleDay)}`}</Text>
           <Text style={{ ...typography.small, color: colors.muted, marginTop: spacing.xs }}>Every cycle is different. Check in with yourself today.</Text>
         </View>
       </View>
@@ -75,6 +86,9 @@ export default function HomeScreen() {
         <Text style={{ ...typography.small, flex: 1 }}>{cycleIntelligence.prediction.isOverdue ? 'Previous estimate' : 'Estimated next period'}</Text>
         <Text style={{ ...typography.label, color: colors.plumDark }}>{nextPeriod ? dateLabel(nextPeriod, { month: 'short', day: 'numeric' }) : 'Not available'}</Text>
       </View>
+      {cycleIntelligence.prediction.nextPeriodStart && <Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/profile')} style={{ alignSelf: 'flex-end', paddingVertical: spacing.xs }}>
+        <Text style={{ ...typography.caption, color: colors.plum }}>Edit cycle settings</Text>
+      </Pressable>}
       <Text style={{ ...typography.caption, marginTop: spacing.xs }}>
         {cycleIntelligence.prediction.isOverdue
           ? 'This estimate has passed. If your period began since, log its start to refresh your cycle estimate.'
@@ -86,9 +100,28 @@ export default function HomeScreen() {
       </Text>
     </Card>
 
-    <Button title={latestLog ? 'Update today’s log' : 'Log how you feel'} icon="plus" onPress={logToday} style={{ marginTop: spacing.md }} />
+    {cycleIntelligence.prediction.fertileWindowStart && cycleIntelligence.prediction.fertileWindowEnd && (
+      <Card style={{ marginTop: spacing.md, backgroundColor: colors.sage }}>
+        <Text style={{ ...typography.label, color: colors.sageDark }}>Approximate fertile window</Text>
+        <Text style={{ ...typography.heading, marginTop: spacing.xs }}>
+          {dateLabel(dateFromKey(cycleIntelligence.prediction.fertileWindowStart), { month: 'short', day: 'numeric' })}
+          {' – '}
+          {dateLabel(dateFromKey(cycleIntelligence.prediction.fertileWindowEnd), { month: 'short', day: 'numeric' })}
+        </Text>
+        <Text style={{ ...typography.caption, marginTop: spacing.xs }}>An estimate only; it cannot confirm ovulation.</Text>
+      </Card>
+    )}
+    {cycleIntelligence.prediction.ovulationDate && (
+      <Card style={{ marginTop: spacing.sm }}>
+        <Text style={{ ...typography.label, color: colors.plum }}>Estimated ovulation</Text>
+        <Text style={{ ...typography.heading, marginTop: spacing.xs }}>
+          {dateLabel(dateFromKey(cycleIntelligence.prediction.ovulationDate), { weekday: 'short', month: 'long', day: 'numeric' })}
+        </Text>
+        <Text style={{ ...typography.caption, marginTop: spacing.xs }}>A calendar estimate, not confirmation.</Text>
+      </Card>
+    )}
 
-    <SectionHeader title="Today, at a glance" detail={latestLog ? 'Your check-in' : 'A fresh start'} />
+    <SectionHeader title="How are you feeling?" detail="A gentle daily check-in" />
     <Card>
       {latestLog ? <View style={{ gap: spacing.sm }}>
         <SummaryRow label="Mood" value={latestLog.mood ?? 'Not noted'} />
@@ -112,9 +145,17 @@ export default function HomeScreen() {
         <Text style={{ ...typography.small, color: colors.muted, flex: 1 }}>Your day is yours. Add a quick check-in whenever you’re ready.</Text>
       </View>}
       {recentSymptoms.length > 0 && <Text style={{ ...typography.caption, color: colors.plum, marginTop: spacing.md }}>Thanks for checking in with yourself.</Text>}
+      <Button title={latestLog ? 'Update today’s log' : 'Log how you feel'} icon="plus" onPress={logToday} style={{ marginTop: spacing.md }} />
     </Card>
 
-    <SectionHeader title="A note from your check-ins" detail="Past 30 days" />
+    <SectionHeader title="Your cycle timeline" />
+    <Card>
+      {latestStart && <TimelineRow icon="droplet" label="Last period started" date={latestStart} today={false} />}
+      <TimelineRow icon="sun" label="Today" date={todayKey} today />
+      {cycleIntelligence.prediction.nextPeriodStart && <TimelineRow icon="calendar" label="Next period estimate" date={cycleIntelligence.prediction.nextPeriodStart} today={false} />}
+    </Card>
+
+    <SectionHeader title="Analysis summary" detail="Past 30 days" />
     <Card style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, backgroundColor: colors.lavender }}>
       <Feather name="book-open" size={20} color={colors.plum} />
       <View style={{ flex: 1 }}>
@@ -134,5 +175,18 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   return <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }}>
     <Text style={{ ...typography.caption, width: 72 }}>{label}</Text>
     <Text style={{ ...typography.small, flex: 1 }}>{value}</Text>
+  </View>;
+}
+
+function TimelineRow({ icon, label, date, today }: { icon: keyof typeof Feather.glyphMap; label: string; date: string; today: boolean }) {
+  const { colors, typography } = useTheme();
+  return <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+    <View style={{ width: 30, alignItems: 'center' }}>
+      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: today ? colors.plum : colors.rose }} />
+      {label !== 'Next period estimate' && <View style={{ position: 'absolute', top: 10, height: 42, width: 1, backgroundColor: colors.line }} />}
+    </View>
+    <Feather name={icon} size={16} color={today ? colors.plum : colors.muted} />
+    <Text style={{ ...typography.small, flex: 1, fontWeight: today ? '700' : '400' }}>{label}</Text>
+    <Text style={{ ...typography.caption, color: today ? colors.plum : colors.muted }}>{dateLabel(dateFromKey(date), { month: 'short', day: 'numeric' })}</Text>
   </View>;
 }

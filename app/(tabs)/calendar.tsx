@@ -32,11 +32,19 @@ export default function CalendarScreen() {
   }, [month]);
   const selectedDate = dateFromKey(selected);
   const selectedLog = data.logs[selected];
-  const latestStart = cycleIntelligence.history.validPeriodStarts.at(-1) ?? profile?.lastPeriodStart;
-  const cycleDay = latestStart ? dayDifference(dateFromKey(latestStart), selectedDate) + 1 : 0;
   const prediction = cycleIntelligence.prediction;
   const estimatedStart = prediction.nextPeriodStart ?? '';
   const estimatedEnd = prediction.estimatedPeriodEnd ?? '';
+  const cycleStarts = [...new Set([
+    ...cycleIntelligence.history.validPeriodStarts,
+    ...(profile?.lastPeriodStart && profile.lastPeriodStart <= todayKey ? [profile.lastPeriodStart] : []),
+    ...(prediction.nextPeriodStart && prediction.nextPeriodStart > todayKey ? [prediction.nextPeriodStart] : []),
+  ])].sort();
+  const selectedCycleStart = cycleStarts.filter((start) => start <= selected).at(-1);
+  const cycleDayNumber = selectedCycleStart
+    ? dayDifference(dateFromKey(selectedCycleStart), selectedDate) + 1
+    : 0;
+  const cycleDay = cycleDayNumber > 0 && cycleDayNumber <= 60 ? cycleDayNumber : 0;
   const monthTitle = dateLabel(month, { month: 'long', year: 'numeric' });
   const arrowStyle = { width: 38, height: 38, alignItems: 'center' as const, justifyContent: 'center' as const, borderRadius: 19, backgroundColor: colors.surface };
 
@@ -68,8 +76,11 @@ export default function CalendarScreen() {
           const date = new Date(month.getFullYear(), month.getMonth(), day);
           const key = formatDateInput(date);
           const future = key > todayKey;
+          const cycleStart = cycleStarts.filter((start) => start <= key).at(-1);
+          const cycleNumber = cycleStart ? dayDifference(dateFromKey(cycleStart), date) + 1 : undefined;
+          const cycleDayNumber = cycleNumber !== undefined && cycleNumber <= 60 ? cycleNumber : undefined;
           return <View key={key} style={{ width: '14.285%', padding: 1 }}>
-            <CalendarDay day={day} selected={selected === key} today={key === todayKey} period={isPeriod(key)} predicted={isEstimate(key)} fertile={isFertile(key)} future={future} onPress={() => setSelected(key)} />
+            <CalendarDay day={day} selected={selected === key} today={key === todayKey} period={isPeriod(key)} predicted={isEstimate(key)} fertile={isFertile(key)} future={future} cycleDay={cycleDayNumber} onPress={() => setSelected(key)} />
           </View>;
         })}
       </View>

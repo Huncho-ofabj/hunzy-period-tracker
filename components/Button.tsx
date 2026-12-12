@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import React, { useRef } from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, Text, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { radius, spacing } from '../constants/theme';
@@ -17,7 +17,7 @@ interface Props {
 
 export function Button({ title, onPress, variant = 'primary', disabled, loading, icon, style }: Props) {
   const { colors, typography } = useTheme();
-  const scale = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
   const animateScale = (value: number) => {
     Animated.spring(scale, { toValue: value, useNativeDriver: true, speed: 30, bounciness: 5 }).start();
   };

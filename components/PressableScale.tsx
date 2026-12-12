@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import React, { useRef } from 'react';
+import React, { useState } from 'react';
 import { Animated, Pressable, PressableProps, StyleProp, ViewStyle } from 'react-native';
 
 interface Props extends PressableProps {
@@ -10,7 +10,7 @@ interface Props extends PressableProps {
 }
 
 export function PressableScale({ children, scale = 0.97, haptic = true, style, onPress, ...props }: Props) {
-  const scaleValue = useRef(new Animated.Value(1)).current;
+  const [scaleValue] = useState(() => new Animated.Value(1));
 
   const animateTo = (value: number) => {
     Animated.spring(scaleValue, {

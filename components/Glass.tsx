@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { Platform, StyleProp, StyleSheet, View, ViewProps, ViewStyle } from 'react-native';
-import { useRef } from 'react';
 import { useTheme } from '../store/ThemeContext';
 import { radius, spacing } from '../constants/theme';
 

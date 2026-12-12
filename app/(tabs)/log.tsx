@@ -7,6 +7,7 @@ import { Card } from '../../components/Card';
 import { Header } from '../../components/Header';
 import { Screen } from '../../components/Screen';
 import { SectionHeader } from '../../components/SectionHeader';
+import { PressableScale } from '../../components/PressableScale';
 import { radius, spacing } from '../../constants/theme';
 import { useApp } from '../../store/AppContext';
 import { useTheme } from '../../store/ThemeContext';
@@ -16,6 +17,29 @@ import { MOOD_CATALOGUE, SYMPTOM_CATALOGUE } from '../../services/dailyLogs';
 
 const flows: FlowLevel[] = ['spotting', 'light', 'medium', 'heavy'];
 const severityLabels = ['Very mild', 'Mild', 'Moderate', 'Strong', 'Very strong'];
+const moodIcons: Record<Mood, keyof typeof Feather.glyphMap> = {
+  happy: 'sun',
+  calm: 'cloud',
+  neutral: 'circle',
+  sad: 'cloud-rain',
+  anxious: 'activity',
+  irritable: 'alert-circle',
+  low: 'battery',
+  energized: 'zap',
+};
+const symptomIcons: Record<Symptom, keyof typeof Feather.glyphMap> = {
+  cramps: 'activity',
+  headache: 'thermometer',
+  bloating: 'circle',
+  fatigue: 'battery',
+  acne: 'sun',
+  tenderness: 'heart',
+  nausea: 'wind',
+  backache: 'activity',
+  appetite: 'coffee',
+  discharge: 'droplet',
+  other: 'more-horizontal',
+};
 
 export default function LogScreen() {
   const params = useLocalSearchParams<{ date?: string }>();
@@ -42,6 +66,9 @@ export default function LogScreen() {
   const [saved, setSaved] = useState(false);
   const today = formatDateInput(new Date());
   const isFutureDate = date > today;
+  const selectedDate = dateFromKey(date);
+  const weekStart = addDays(selectedDate, -((selectedDate.getDay() + 6) % 7));
+  const weekDates = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
 
   useEffect(() => {
     setDate(params.date ?? formatDateInput(new Date()));
@@ -162,10 +189,29 @@ export default function LogScreen() {
       setSaving(false);
     }
   };
-  const selectedDate = dateFromKey(date);
-
   return <Screen>
     <Header title="Daily check-in" subtitle="Take a moment for yourself" />
+    <SectionHeader title="This week" />
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.md }}>
+      {weekDates.map((day) => {
+        const key = formatDateInput(day);
+        const active = date === key;
+        const future = key > today;
+        return <PressableScale
+          key={key}
+          accessibilityRole="button"
+          accessibilityLabel={dateLabel(day, { weekday: 'long', month: 'long', day: 'numeric' })}
+          accessibilityState={{ selected: active, disabled: future }}
+          disabled={future}
+          onPress={() => setDate(key)}
+          style={{ width: '13.5%', minHeight: 62, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: active ? colors.plum : colors.surface, borderWidth: 1, borderColor: active ? colors.plum : colors.line, opacity: future ? 0.4 : 1 }}
+        >
+          <Text style={{ ...typography.caption, color: active ? colors.surface : colors.muted }}>{dateLabel(day, { weekday: 'short' }).slice(0, 1)}</Text>
+          <Text style={{ ...typography.label, color: active ? colors.surface : colors.ink }}>{day.getDate()}</Text>
+          {data.logs[key] && <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: active ? colors.surface : colors.rose }} />}
+        </PressableScale>;
+      })}
+    </View>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Previous day" onPress={() => setDate(formatDateInput(addDays(selectedDate, -1)))} hitSlop={10}><Feather name="chevron-left" size={22} color={colors.plum} /></Pressable>
       <Text style={typography.heading}>{dateLabel(selectedDate, { weekday: 'long', month: 'long', day: 'numeric' })}</Text>
@@ -185,15 +231,15 @@ export default function LogScreen() {
 
     <SectionHeader title="How are you feeling?" />
     <Card style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm }}>
-      {MOOD_CATALOGUE.map((item) => <Pressable key={item.id} accessibilityRole="radio" accessibilityLabel={item.label} accessibilityState={{ selected: mood === item.id }} onPress={() => { setMood(mood === item.id ? undefined : item.id); setSaved(false); }} style={{ width: '23%', minHeight: 68, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: mood === item.id ? colors.blush : colors.background, borderWidth: 1, borderColor: mood === item.id ? colors.rose : colors.line, gap: 4 }}>
-        <Text style={{ fontSize: 20 }}>{item.icon}</Text><Text style={typography.caption}>{item.label}</Text>
-      </Pressable>)}
+      {MOOD_CATALOGUE.map((item) => <PressableScale key={item.id} accessibilityRole="radio" accessibilityLabel={item.label} accessibilityState={{ selected: mood === item.id }} onPress={() => { setMood(mood === item.id ? undefined : item.id); setSaved(false); }} style={{ width: '23%', minHeight: 68, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: mood === item.id ? colors.blush : colors.background, borderWidth: 1, borderColor: mood === item.id ? colors.rose : colors.line, gap: 4 }}>
+        <Feather name={moodIcons[item.id]} size={20} color={mood === item.id ? colors.plum : colors.muted} /><Text style={typography.caption}>{item.label}</Text>
+      </PressableScale>)}
     </Card>
 
     <SectionHeader title="Symptoms" detail="Optional · select any" />
     <Card>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        {SYMPTOM_CATALOGUE.map((item) => <ChoicePill key={item.id} label={item.label} selected={symptoms.includes(item.id)} onPress={() => toggleSymptom(item.id)} />)}
+        {SYMPTOM_CATALOGUE.map((item) => <ChoicePill key={item.id} icon={symptomIcons[item.id]} label={item.label} selected={symptoms.includes(item.id)} onPress={() => toggleSymptom(item.id)} />)}
       </View>
       {SYMPTOM_CATALOGUE.filter((item) => symptoms.includes(item.id)).map((item) => {
         const entry = symptomEntries.find((current) => current.symptomId === item.id);
@@ -277,12 +323,13 @@ function RatingRow({ label, value, onChange, accessibilityPrefix }: { label: str
   </View>;
 }
 
-function ChoicePill({ label, selected, onPress, style }: { label: string; selected: boolean; onPress: () => void; style?: object }) {
+function ChoicePill({ label, selected, onPress, style, icon }: { label: string; selected: boolean; onPress: () => void; style?: object; icon?: keyof typeof Feather.glyphMap }) {
   const { colors, typography } = useTheme();
   return <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={onPress} style={({ pressed }) => [{
-    minHeight: 42, borderRadius: radius.pill, paddingHorizontal: spacing.md, justifyContent: 'center', alignItems: 'center',
+    minHeight: 42, borderRadius: radius.pill, paddingHorizontal: spacing.md, justifyContent: 'center', alignItems: 'center', flexDirection: 'row',
     backgroundColor: selected ? colors.blush : colors.background, borderWidth: 1, borderColor: selected ? colors.rose : colors.line, opacity: pressed ? 0.75 : 1,
   }, style]}>
+    {icon && <Feather name={icon} size={14} color={selected ? colors.plum : colors.muted} style={{ marginRight: spacing.xs }} />}
     <Text style={{ ...typography.small, fontSize: 14, color: selected ? colors.plumDark : colors.ink }}>{label}</Text>
   </Pressable>;
 }
