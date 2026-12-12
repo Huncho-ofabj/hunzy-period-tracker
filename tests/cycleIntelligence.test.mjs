@@ -3,7 +3,11 @@ import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
-import { analyzeCycleHistory, buildCycleIntelligence } from '../utils/cycleIntelligence.ts';
+import {
+  analyzeCycleHistory,
+  buildCycleIntelligence,
+  estimateCyclePhase,
+} from '../utils/cycleIntelligence.ts';
 import { addDays, formatDateInput, parseDateInput } from '../utils/dates.ts';
 
 const asOfDate = (key) => parseDateInput(key);
@@ -125,6 +129,62 @@ test('classifies consistent history and derives the approximate fertile window',
   assert.equal(result.prediction.ovulationDate, '2025-04-09');
   assert.equal(result.prediction.fertileWindowStart, '2025-04-04');
   assert.equal(result.prediction.fertileWindowEnd, '2025-04-10');
+});
+
+test('estimates cycle phases from regular history and recognizes a logged period day', () => {
+  const history = startsFromIntervals('2025-01-01', [28, 28, 28]);
+  const intelligence = buildCycleIntelligence(
+    history,
+    profile('2025-03-26'),
+    asOfDate('2025-04-01'),
+  );
+  const phaseAt = (date, isPeriodDay = false) => estimateCyclePhase(
+    intelligence,
+    date,
+    '2025-03-26',
+    5,
+    isPeriodDay,
+  );
+
+  assert.equal(phaseAt('2025-04-02', true).phase, 'menstrual');
+  assert.equal(phaseAt('2025-04-02', true).estimated, false);
+  assert.equal(phaseAt('2025-04-03').phase, 'follicular');
+  assert.equal(phaseAt('2025-04-07').phase, 'ovulation');
+  assert.equal(phaseAt('2025-04-11').phase, 'luteal');
+  assert.equal(phaseAt('2025-04-23').phase, null);
+  assert.equal(phaseAt('2025-04-23').reason, 'period-due');
+});
+
+test('withholds estimated phases for insufficient, irregular, and late cycles', () => {
+  const insufficient = buildCycleIntelligence(
+    [period('2025-03-26')],
+    profile('2025-03-26'),
+    asOfDate('2025-04-01'),
+  );
+  const irregular = buildCycleIntelligence(
+    startsFromIntervals('2025-01-01', [28, 38, 28]),
+    profile('2025-04-05'),
+    asOfDate('2025-04-10'),
+  );
+  const late = buildCycleIntelligence(
+    [period('2025-01-01')],
+    profile('2025-01-01'),
+    asOfDate('2025-02-15'),
+  );
+  const assess = (intelligence, date) => estimateCyclePhase(
+    intelligence,
+    date,
+    '2025-03-26',
+    5,
+    false,
+  );
+
+  assert.equal(assess(insufficient, '2025-04-01').phase, null);
+  assert.equal(assess(insufficient, '2025-04-01').reason, 'insufficient-history');
+  assert.equal(assess(irregular, '2025-04-10').phase, null);
+  assert.equal(assess(irregular, '2025-04-10').reason, 'irregular-history');
+  assert.equal(assess(late, '2025-02-15').phase, null);
+  assert.equal(assess(late, '2025-02-15').reason, 'late');
 });
 
 test('marks an estimate as passed without silently rolling it forward', () => {
